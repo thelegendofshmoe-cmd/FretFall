@@ -11,6 +11,7 @@ async function loadUserSongs() {
 const setting = (k, v) => { try { if (v === undefined) return localStorage.getItem('fretfall.piano.' + k) || localStorage.getItem('keyfall.' + k); localStorage.setItem('fretfall.piano.' + k, v); } catch (e) { return null; } };
 
 const $ = id => document.getElementById(id);
+const msg = $('msg');
 const songSel = $('songSel'), partSel = $('partSel'), handSel = $('handSel'), keysSel = $('keysSel');
 function fillSongList(selectId) {
   songSel.innerHTML = '';
@@ -26,6 +27,8 @@ function fillSongList(selectId) {
 }
 
 // ---------- Player state ----------
+let handReady = false; // One hand: five fingers are on the keys
+const oneHandOn = () => $('oneHand').checked;
 let current = null;          // song from builtInToSong / parseMidi
 let play = { notes: [], low: 48, high: 84, moved: 0 };
 let groups = [], songEnd = 0;
@@ -61,7 +64,7 @@ function selectSong(value) {
 
 function rebuild() {
   if (!current) return;
-  play = buildPlay(current, Number(partSel.value || 0), handSel.value, keysSel.value);
+  play = oneHandOn() ? buildOneHand(current, Number(partSel.value || 0), handSel.value === 'L' ? 'L' : 'R') : buildPlay(current, Number(partSel.value || 0), handSel.value, keysSel.value);
   LOW = play.low; HIGH = play.high;
   groups = buildGroups(play.notes);
   const last = play.notes[play.notes.length - 1];
@@ -80,6 +83,7 @@ function restart() {
   groupIdx = 0; hits = 0; wrong = 0;
   songTime = (play.notes.length ? play.notes[0].start : 0) - 3;
   playing = false; setPlayLabel(); keepAwake(false);
+  handReady = false; setGate(null);
   updateStats();
 }
 
@@ -271,13 +275,45 @@ window.FFMic.picker($('micPick'), async () => { if (mic) { stopMic(); await star
 
 // Computer keys for testing: A S D F G H J K = C4..C5 white keys
 const keyMap = { a:60, s:62, d:64, f:65, g:67, h:69, j:71, k:72, w:61, e:63, t:66, y:68, u:70 };
-addEventListener('keydown', e => { if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return; const m = keyMap[e.key.toLowerCase()]; if (m && !e.repeat) { recEvent('on', 0, m, 90); noteOn(m); } });
+addEventListener('keydown', e => { if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return; const m = keyMap[e.key.toLowerCase()]; if (m && !e.repeat) { FFSound.wake(); if (!mic) FFSound.piano(m, 0, 0.8); recEvent('on', 0, m, 90); noteOn(m); } });
 addEventListener('keyup',   e => { const m = keyMap[e.key.toLowerCase()]; if (m) { recEvent('off', 0, m, 0); noteOff(m); } });
 
 // ---------- Controls ----------
-const msg = $('msg');
+// ---------- One hand: for playing on a phone's screen without two thumbs ----------
+// It asks for the phone sideways, then for five fingers on the keys, then shows which finger plays each note.
+// With a USB keyboard or the mic, the player is at a real piano, so it doesn't ask.
+const coarse = matchMedia('(pointer: coarse)').matches, isPhone = coarse && Math.min(screen.width, screen.height) < 600;
+$('oneHand').checked = (setting('oneHand') || (isPhone ? 'on' : 'off')) === 'on';
+$('oneHand').onchange = () => { setting('oneHand', $('oneHand').checked ? 'on' : 'off'); rebuild(); };
+$('tapSound').checked = (setting('tapSound') || 'on') === 'on';
+$('tapSound').onchange = () => { setting('tapSound', $('tapSound').checked ? 'on' : 'off'); FFSound.setOn($('tapSound').checked); };
+FFSound.setOn($('tapSound').checked);
+let gate = null, gateTimer = 0, tapNext = 1; // gate: null, 'turn', 'five' (all at once) or 'order' (one by one)
+function setGate(g) {
+  gate = g; clearTimeout(gateTimer);
+  if (!g) { document.body.classList.remove('gated'); return; }
+  document.body.classList.add('gated');
+  msg.style.display = 'flex';
+  if (g === 'turn') msg.innerHTML = 'Turn your phone sideways<br><span class="stat">Then your whole hand fits on the keys.</span>';
+  if (g === 'five') {
+    msg.innerHTML = 'Lay your phone flat and put all five fingers on the keys<br><span class="stat">Thumb is 1, pinky is 5.</span>';
+    gateTimer = setTimeout(() => setGate('order'), 9000); // some phones grab a five-finger touch for themselves
+  }
+  if (g === 'order') { tapNext = 1; msg.innerHTML = 'Tap each finger once: 1, 2, 3, 4, 5<br><span class="stat">Start with your thumb.</span>'; }
+}
+const startGate = () => setGate(isPhone && innerHeight > innerWidth ? 'turn' : (navigator.maxTouchPoints || 0) >= 5 ? 'five' : 'order');
+function gatePress(midi) {
+  if (gate === 'five' && fingersDown.size >= 5 && new Set(fingersDown.values()).size >= 4) passGate();
+  else if (gate === 'order') { if (whiteNo(midi) === fingerKey(tapNext) && ++tapNext > 5) passGate(); }
+}
+function passGate() { setGate(null); handReady = true; $('play').onclick(); }
+const fingerKey = f => { const home = play.notes[0] ? play.notes[0].home : 0; return handSel.value === 'L' ? home + 5 - f : home + f - 1; };
+addEventListener('resize', () => { if (gate === 'turn' && innerWidth > innerHeight) startGate(); });
+
 $('play').onclick = (e) => {
   if (!play.notes.length) return;
+  if (gate) { setGate(null); msg.style.display = 'none'; return; }
+  if (!playing && !handReady && oneHandOn() && coarse && !midiConnected && !mic) { startGate(); return; }
   playing = !playing; setPlayLabel();
   keepAwake(playing);
   msg.style.display = 'none'; lastFrame = performance.now();
@@ -303,7 +339,7 @@ let W = 0, H = 0, keyH = 0, lineY = 0, keyRects = new Map();
 function layout() {
   const dpr = devicePixelRatio || 1, r = cv.getBoundingClientRect();
   W = r.width; H = r.height; cv.width = W*dpr; cv.height = H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
-  keyH = Math.min(140, H * 0.28); lineY = H - keyH;
+  keyH = oneHandOn() ? Math.min(260, H * 0.46) : Math.min(140, H * 0.28); lineY = H - keyH;
   const whites = []; for (let m = LOW; m <= HIGH; m++) if (!isBlack(m)) whites.push(m);
   const ww = W / whites.length; keyRects = new Map();
   $('rotateHint').classList.toggle('wide', ww < 16);
@@ -317,14 +353,27 @@ addEventListener('resize', layout);
 if (window.ResizeObserver) new ResizeObserver(() => layout()).observe($('stage'));
 
 // Tap on-screen keys (several fingers at once is fine)
+const fingersDown = new Map(); // pointer -> key
 cv.addEventListener('pointerdown', e => {
   const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
   if (y < lineY) return;
   let hit = null;
   for (const [m, k] of keyRects) if (k.black && y < lineY + keyH*0.62 && x >= k.x && x <= k.x + k.w) hit = m;
   if (hit === null) for (const [m, k] of keyRects) if (!k.black && x >= k.x && x <= k.x + k.w) hit = m;
-  if (hit !== null) { recEvent('on', 0, hit, 90); noteOn(hit); setTimeout(() => { recEvent('off', 0, hit, 0); noteOff(hit); }, 150); }
+  if (hit === null) return;
+  e.preventDefault();
+  FFSound.wake();
+  if (!mic && gate !== 'five') FFSound.piano(hit, 0, 0.8); // quiet with the mic on, so it doesn't hear itself
+  fingersDown.set(e.pointerId, hit);
+  recEvent('on', 0, hit, 90); noteOn(hit);
+  if (gate) gatePress(hit);
 });
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => {
+  const m = fingersDown.get(e.pointerId); if (m === undefined) return;
+  fingersDown.delete(e.pointerId);
+  recEvent('off', 0, m, 0); if (![...fingersDown.values()].includes(m)) noteOff(m);
+});
+cv.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
 
 function frame(now) {
   const dt = Math.min(0.1, (now - lastFrame) / 1000); lastFrame = now;
@@ -360,6 +409,14 @@ function frame(now) {
     ctx.globalAlpha = n.done ? 0.25 : 1;
     ctx.fillStyle = n.hand === 'L' ? getCss('--lh') : getCss('--rh');
     roundRect(k.x + 2, top, k.w - 4, Math.min(bottom, lineY) - top - 2, 6); ctx.fill();
+    if (n.finger && !n.done) {
+      const h = Math.min(bottom, lineY) - top - 2, small = h < 22, s = small ? 18 : Math.min(30, k.w * 0.5, h * 0.8);
+      const x = k.x + k.w / 2, y = small ? top + h / 2 : Math.min(bottom, lineY) - 4 - s * 0.55, t = (n.shift ? '\u2194 ' : '') + n.finger; // the arrow means: move your hand
+      ctx.font = '800 ' + s + 'px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if (small) { ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0f1220'; ctx.strokeText(t, x, y); }
+      ctx.fillStyle = small ? '#fff' : '#0f1220'; ctx.fillText(t, x, y);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    }
     ctx.globalAlpha = 1;
   }
   ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(0, lineY - 2, W, 2);
@@ -378,6 +435,18 @@ function frame(now) {
   };
   for (const [m, k] of keyRects) if (!k.black) drawKey(m, k);
   for (const [m, k] of keyRects) if (k.black) drawKey(m, k);
+  // One hand: where each finger goes
+  if (oneHandOn() && play.notes.length) {
+    const next = group ? group[0] : play.notes[0], home = next.home;
+    for (let f = 1; f <= 5; f++) {
+      const w = handSel.value === 'L' ? home + 5 - f : home + f - 1, k = keyRects.get(whiteMidi(w)); if (!k) continue;
+      const on = gate === 'five' ? [...fingersDown.values()].some(m => whiteNo(m) === w) : gate === 'order' && f < tapNext, r = Math.min(26, k.w * 0.3), y = lineY + keyH * 0.8;
+      ctx.beginPath(); ctx.arc(k.x + k.w / 2, y, r, 0, 7);
+      ctx.fillStyle = on ? getCss('--ok') : gate ? getCss('--rh') : 'rgba(15,18,32,0.12)'; ctx.fill();
+      ctx.fillStyle = '#0f1220'; ctx.font = '700 ' + r + 'px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(f, k.x + k.w / 2, y + 1);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    }
+  }
 
   requestAnimationFrame(frame);
 }

@@ -44,3 +44,4 @@ body.playview #rotateHint { display:none !important; }
   header h1 { font-size:15px; }
   #msg { font-size:18px; }
 }
+body.gated #msg { background:rgba(15,18,32,0.72); bottom:46%; }

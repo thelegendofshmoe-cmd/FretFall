@@ -3,7 +3,7 @@ const test = require('node:test'), assert = require('node:assert'), fs = require
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 require('../guitar/tabcore.js');
 const T = globalThis.TabCore;
-const P = vm.runInThisContext('(function(){' + read('piano/core.js') + ';' + read('piano/game-core.js') + ';return {makeTiles,pickTile,parseMidi,writeMidi,buildPlay,buildGroups,detectPitch,freqToMidi,BUILT_IN,builtInToSong};})()');
+const P = vm.runInThisContext('(function(){' + read('piano/core.js') + ';' + read('piano/game-core.js') + ';return {buildOneHand,makeTiles,pickTile,parseMidi,writeMidi,buildPlay,buildGroups,detectPitch,freqToMidi,BUILT_IN,builtInToSong};})()');
 const tone = (f, n, sr) => Float32Array.from({ length: n }, (_, i) => 0.3 * Math.sin(2 * Math.PI * f * i / sr));
 
 test('a text tab turns into bars', () => {
@@ -56,6 +56,15 @@ test('number notes read right, and words are skipped', () => {
 test('a song in another key is moved to fit the mbira', () => {
   const f = M.fitSong([62, 66, 69, 74].map((midi, i) => ({ midi, start: i, len: 1 })), M.makeKeys(17, 60));
   assert.equal(f.dropped, 0); assert.equal(f.moved, 0); assert.equal(f.notes.length, 4);
+});
+test('One hand: every starter fits on 8 big keys or fewer, with a real finger for each note', () => {
+  for (const b of P.BUILT_IN) for (const hand of b.id === 'elise' ? ['R', 'L'] : ['R']) {
+    const p = P.buildOneHand(P.builtInToSong(b), 0, hand);
+    assert.ok(p.notes.length > 10 && p.notes.every(n => n.finger >= 1 && n.finger <= 5 && n.midi >= p.low && n.midi <= p.high + 1), b.id);
+  }
+  const ode = P.buildOneHand(P.builtInToSong(P.BUILT_IN[0]), 0, 'R');
+  assert.deepEqual([ode.low, ode.high], [60, 67]);
+  assert.deepEqual(ode.notes.slice(0, 8).map(n => n.finger), [3, 3, 4, 5, 5, 4, 3, 2]);
 });
 test('every file the app lists for offline use exists', () => {
   const list = read('sw.js').match(/const FILES = \[([\s\S]*?)\];/)[1].match(/'([^']+)'/g).map(s => s.slice(1, -1));
