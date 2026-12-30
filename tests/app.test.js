@@ -267,6 +267,16 @@ test('mbira: typed number notes are saved, and old piano songs show up too', asy
   await page.waitForFunction(() => /Your turn/.test(document.getElementById('msg').textContent), null, { timeout: 15000 });
   await clean(page);
 });
+test('mbira: notes switch between numbers and letters, and it remembers', async () => {
+  const drawn = () => { window.drawn = new Set(); const f = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { if (/^800/.test(this.font)) window.drawn.add(t); return f.call(this, t, ...a); }; };
+  const page = await open('mbira/index.html', { init: drawn });
+  await page.waitForFunction(() => drawn.has('3') && !drawn.has('E'));
+  await page.locator('#names').click();
+  assert.equal(await page.locator('#names').innerText(), 'ABC');
+  await page.reload();
+  await page.waitForFunction(() => drawn.has('E') && !drawn.has('3'));
+  await clean(page);
+});
 test('mbira: the mic hears a plucked key, and the tuner names it', async () => {
   const page = await open('mbira/index.html');
   await page.waitForFunction(() => /Ode/.test(document.getElementById('songName').textContent));

@@ -9,7 +9,7 @@
     get() { try { return JSON.parse(localStorage.getItem('fretfall.mbira')) || {}; } catch (e) { return {}; } },
     set(v) { try { localStorage.setItem('fretfall.mbira', JSON.stringify(v)); } catch (e) { /* storage may be off */ } }
   };
-  const prefs = Object.assign({ count: 17, root: 60, big: null, sound: true, wait: true, tempo: 1, last: 'b:ode' }, store.get());
+  const prefs = Object.assign({ count: 17, root: 60, big: null, sound: true, wait: true, tempo: 1, letters: false, last: 'b:ode' }, store.get());
   const save = () => store.set(prefs);
   let keys = Mbira.makeKeys(prefs.count, prefs.root);
 
@@ -118,9 +118,10 @@
   if (window.ResizeObserver) new ResizeObserver(layout).observe($('stage'));
   function box(x, y, w, h, r) { r = Math.max(0, Math.min(r, w / 2, h / 2)); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
   function text(s, x, y, size, color, weight) { c.fillStyle = color; c.font = (weight || 700) + ' ' + size + 'px Archivo, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, x, y); }
-  // A number with its octave dots, like the ones stamped on the keys
-  function number(k, x, y, size, color) {
-    text(String(k.num), x, y, size, color, 800);
+  // A number or letter with its octave dots, like the ones stamped on the keys
+  function name(k, x, y, size, color) {
+    const s = prefs.letters ? k.letter : String(k.num);
+    text(s, x, y, s.length > 1 ? size * 0.78 : size, color, 800);
     c.fillStyle = color;
     for (let d = 0; d < k.dots; d++) { c.beginPath(); c.arc(x + (d - (k.dots - 1) / 2) * size * 0.34, y - size * 0.68, Math.max(1.3, size * 0.09), 0, 7); c.fill(); }
   }
@@ -146,7 +147,7 @@
       const i = where.get(n.midi), k = keys[i], o = cols[i], w = Math.min(o.w - 3, 64), x = o.x + (o.w - w) / 2;
       const bottom = Math.min(y, line);
       c.fillStyle = COLOR[k.thumb]; box(x, y - h, w, bottom - (y - h), 8); c.fill();
-      if (w > 15 && bottom - (y - h) > 18) number(k, o.x + o.w / 2, h < 32 ? bottom - h * 0.44 : bottom - Math.min(14, w * 0.5), Math.min(18, w * 0.62), '#1b1211');
+      if (w > 15 && bottom - (y - h) > 18) name(k, o.x + o.w / 2, h < 32 ? bottom - h * 0.44 : bottom - Math.min(14, w * 0.5), Math.min(18, w * 0.62), '#1b1211');
     }
     // keys
     keys.forEach((k, i) => {
@@ -156,8 +157,8 @@
       c.fillStyle = 'rgba(0,0,0,.3)'; box(x + 3, line + 5, w, o.len, w / 2); c.fill();
       c.fillStyle = on ? f.color : waiting.has(k.midi) ? COLOR[k.thumb] : m; box(x + wob, line - 6, w, o.len + 6, w / 2); c.fill();
       const s = Math.min(22, w * 0.62), ty = line + o.len - Math.max(16, w * 0.6);
-      if (w > 9) number(k, x + w / 2 + wob, ty, Math.max(9, s), '#1b1211');
-      if (w > 16) text(k.letter, x + w / 2 + wob, ty - s * 1.75, s * 0.86, '#4a2c1c');
+      if (w > 9) name(k, x + w / 2 + wob, ty, Math.max(9, s), '#1b1211');
+      if (w > 16) text(prefs.letters ? String(k.num) : k.letter, x + w / 2 + wob, ty - s * 1.75, s * 0.86, '#4a2c1c');
     });
     // the bar that holds the keys: play when a note reaches it
     const bar = c.createLinearGradient(0, line - 8, 0, line + 6); bar.addColorStop(0, '#f6f3ee'); bar.addColorStop(1, '#8f8b86');
@@ -243,11 +244,13 @@
   $('play').addEventListener('click', () => { S.wake(); start(!playing); });
   $('restart').addEventListener('click', () => { restart(); say(''); });
   $('wait').addEventListener('click', () => { prefs.wait = !prefs.wait; save(); showPrefs(); });
+  $('names').addEventListener('click', () => { prefs.letters = !prefs.letters; save(); showPrefs(); say(prefs.letters ? 'Showing letters' : 'Showing numbers', 1200); });
   $('demo').addEventListener('click', () => { S.wake(); if (demo) { setDemo(false); restart(); return; } closeMic(); restart(); setDemo(true); start(true); });
   const setTempo = v => { prefs.tempo = Math.max(0.25, Math.min(1.5, Math.round(v * 20) / 20)); save(); showPrefs(); };
   $('slower').addEventListener('click', () => setTempo(prefs.tempo - 0.05)); $('faster').addEventListener('click', () => setTempo(prefs.tempo + 0.05));
   function showPrefs() {
     $('wait').setAttribute('aria-pressed', String(prefs.wait)); $('tempo').textContent = Math.round(prefs.tempo * 100) + '%';
+    $('names').textContent = prefs.letters ? 'ABC' : '123'; $('names').setAttribute('aria-label', prefs.letters ? 'Notes show letters. Tap for numbers.' : 'Notes show numbers. Tap for letters.');
     $('count').value = prefs.count; $('root').value = prefs.root; $('sound').checked = prefs.sound; S.setOn(prefs.sound);
   }
   for (const id of ['count', 'root']) $(id).addEventListener('change', () => { prefs[id] = Number($(id).value); save(); keys = Mbira.makeKeys(prefs.count, prefs.root); if (tuning) setTuner(false); openSong(song); });
