@@ -139,11 +139,66 @@ test('piano: load, record, save and remove songs', async () => {
   const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#saveMidBtn').click()]);
   assert.equal(dl.suggestedFilename(), 'My take.mid');
   await page.reload();
-  await page.waitForFunction(() => document.querySelectorAll('#songSel option').length === 6);
+  await page.waitForFunction(() => document.querySelectorAll('#songSel option').length === 9);
   await page.locator('#songSel').selectOption({ label: 'My take' }); await page.locator('#removeBtn').click();
-  await page.waitForFunction(() => document.querySelectorAll('#songSel option').length === 5);
+  await page.waitForFunction(() => document.querySelectorAll('#songSel option').length === 8);
   await page.goto(base + '/FretFall/');
   await page.waitForFunction(() => /1 of your songs/.test(document.getElementById('strings').textContent));
+  await clean(page);
+});
+
+// Plays the tile game by itself, tapping each tile as it reaches the line.
+const BOT = until => new Promise(ok => {
+  const cv = document.getElementById('cv'), end = performance.now() + until;
+  const tap = (lane, type) => { const r = cv.getBoundingClientRect(); (type === 'pointerup' ? window : cv).dispatchEvent(new PointerEvent(type, { clientX: r.left + (lane + .5) * r.width / 4, clientY: r.top + 300, pointerId: lane + 1, bubbles: true, cancelable: true })); };
+  (function go() {
+    const G = fretfallGame.state;
+    if (!G || G.state === 'over' || performance.now() > end) return ok(G && { state: G.state, score: G.score, lap: G.lap, rate: G.rate, base: G.song.base, lives: G.lives, hits: G.hits, perfect: G.perfect });
+    const x = G.tiles[G.next];
+    if (x && !x.done && (G.state === 'ready' || x.t <= G.pos)) { tap(x.lane, 'pointerdown'); if (!x.hold) tap(x.lane, 'pointerup'); }
+    requestAnimationFrame(go);
+  })();
+});
+test('game: a song can be played to the end, and the best score is kept', async () => {
+  const page = await open('piano/index.html');
+  await page.locator('#gameBtn').click();
+  await page.locator('#songs button', { hasText: 'Can-can' }).click();
+  const r = await page.evaluate(BOT, 60000);
+  assert.equal(r.state, 'over'); assert.equal(r.lives, 3); assert.equal(r.hits, 94); assert.ok(r.perfect > 75, r.perfect + ' perfect');
+  await page.waitForSelector('#card:not([hidden])');
+  assert.match(await page.locator('#card').innerText(), /You played it all![\s\S]*New best/);
+  await page.reload();
+  await page.waitForFunction(s => document.getElementById('songs').textContent.includes('Best ' + s.toLocaleString()), r.score);
+  await clean(page);
+});
+test('game: one stumble costs one life, not all three', async () => {
+  const page = await open('piano/game.html');
+  await page.locator('#songs button', { hasText: 'Mountain King' }).click();
+  await page.evaluate(BOT, 2500);
+  await page.waitForFunction(() => fretfallGame.state.lives < 3, null, { polling: 'raf' });
+  await page.waitForTimeout(500);
+  assert.equal(await page.evaluate(() => fretfallGame.state.lives), 2);
+  assert.equal((await page.evaluate(BOT, 3000)).lives, 2);
+  await clean(page);
+});
+test('game: Endless speeds up, wrong taps and missed tiles end it, and pausing works', async () => {
+  const page = await open('piano/game.html');
+  await page.locator('[data-mode=endless]').click(); await page.locator('[data-speed="1.35"]').click(); await page.locator('#sound').click();
+  await page.locator('#songs button', { hasText: 'Mountain King' }).click();
+  await page.waitForTimeout(700);
+  assert.equal(await page.evaluate(() => fretfallGame.state.state), 'ready', 'waits for the first tap');
+  const r = await page.evaluate(BOT, 24000);
+  assert.equal(r.state, 'play'); assert.ok(r.lap >= 1, 'lap ' + r.lap); assert.ok(r.rate > r.base * 1.35 * 1.1);
+  await page.locator('#pause').click();
+  const at = await page.evaluate(() => fretfallGame.state.pos); await page.waitForTimeout(400);
+  assert.equal(await page.evaluate(() => fretfallGame.state.pos), at);
+  await page.locator('#again').click();
+  await page.waitForFunction(() => fretfallGame.state.state === 'over', null, { timeout: 15000 }); // nobody taps
+  await page.waitForSelector('#card:not([hidden])');
+  assert.match(await page.locator('#cardH').innerText(), /One got away/);
+  await page.locator('#again').click();
+  await page.evaluate(() => { const G = fretfallGame.state, c = document.getElementById('cv'), r = c.getBoundingClientRect(); const t = l => c.dispatchEvent(new PointerEvent('pointerdown', { clientX: r.left + (l + .5) * r.width / 4, clientY: 300, pointerId: 9, bubbles: true, cancelable: true })); t(G.tiles[0].lane); const next = [G.tiles[1].lane, G.tiles[2].lane]; t([0, 1, 2, 3].find(l => !next.includes(l))); });
+  assert.equal(await page.evaluate(() => fretfallGame.state.state), 'over');
   await clean(page);
 });
 
