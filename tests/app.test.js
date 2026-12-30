@@ -46,7 +46,7 @@ const songs = page => page.evaluate(async () => (await FFLibrary.all()).map(s =>
 
 test('home shows every instrument, and the unfinished ones say so', async () => {
   const page = await open('');
-  assert.deepEqual(await page.locator('.string b').allTextContents(), ['Guitar', 'Piano', 'Bass guitar', 'Mbira', 'Drums']);
+  assert.deepEqual(await page.locator('.string b').allTextContents(), ['Guitar', 'Piano', 'Mbira', 'Bass guitar', 'Drums']);
   await page.getByRole('button', { name: /Drums/ }).click();
   assert.match(await page.locator('#soon').innerText(), /No mic for now/);
   await page.locator('#soonClose').click();
@@ -206,6 +206,45 @@ test('piano: the mic works too', async () => {
   const page = await open('piano/index.html');
   await page.locator('#micBtn').click();
   await page.waitForFunction(() => /hearing E4/.test(document.getElementById('micStatus').textContent), null, { timeout: 10000 });
+  await clean(page);
+});
+
+const TAPPER = () => { window.tapKey = midi => { const s = fretfallMbira.now, o = s.cols[s.keys.findIndex(k => k.midi === midi)], c = document.getElementById('cv'), r = c.getBoundingClientRect(); const at = { clientX: r.left + o.x + o.w / 2, clientY: r.top + s.line + 40, pointerId: 5, bubbles: true, cancelable: true }; c.dispatchEvent(new PointerEvent('pointerdown', at)); window.dispatchEvent(new PointerEvent('pointerup', at)); }; };
+test('mbira: thumbs play a song, and it waits for the right key', async () => {
+  const page = await open('mbira/index.html', { init: TAPPER });
+  await page.waitForFunction(() => /Ode to Joy/.test(document.getElementById('songName').textContent));
+  await page.locator('#play').click();
+  await page.waitForFunction(() => { const s = fretfallMbira.now; return s.time >= s.groups[0][0].start - 0.01; });
+  await page.evaluate(() => { tapKey(60); tapKey(64); });
+  await page.waitForTimeout(1500);
+  let s = await page.evaluate(() => { const { at, hits, wrong, time, groups } = fretfallMbira.now; return { at, hits, wrong, waits: Math.abs(time - groups[1][0].start) < 0.01 }; });
+  assert.deepEqual(s, { at: 1, hits: 1, wrong: 1, waits: true });
+  await page.evaluate(() => new Promise(ok => (function go() { const n = fretfallMbira.now; if (!n.groups[n.at]) return ok(); if (n.time >= n.groups[n.at][0].start - 0.02) tapKey(n.groups[n.at][0].midi); requestAnimationFrame(go); })()));
+  await page.waitForFunction(() => /Song done/.test(document.getElementById('msg').textContent), null, { timeout: 15000 });
+  await clean(page);
+});
+test('mbira: typed number notes are saved, and old piano songs show up too', async () => {
+  const page = await open('mbira/index.html');
+  await page.evaluate(() => FFLibrary.add({ instrument: 'piano', title: 'From piano', ext: 'mid', data: writeMidi([{ t: 0, type: 'on', ch: 0, midi: 60, vel: 90 }, { t: 400, type: 'off', ch: 0, midi: 60, vel: 0 }], 'T') }));
+  await page.reload(); await page.waitForFunction(() => /Ode/.test(document.getElementById('songName').textContent));
+  await page.locator('#songBtn').click();
+  assert.match(await page.locator('#songList').innerText(), /Your piano songs\s*From piano/);
+  await page.locator('#writeBtn').click();
+  await page.locator('#wName').fill('Star'); await page.locator('#wText').fill('Twinkle twinkle\n1 1 5 5 6 6 5-'); await page.locator('#wSave').click();
+  await page.waitForFunction(() => document.getElementById('songName').textContent === 'Star');
+  assert.deepEqual(await page.evaluate(() => fretfallMbira.now.play.notes.map(n => n.midi)), [60, 60, 67, 67, 69, 69, 67]);
+  await page.reload(); await page.waitForFunction(() => document.getElementById('songName').textContent === 'Star');
+  await page.locator('#demo').click();
+  await page.waitForFunction(() => /Your turn/.test(document.getElementById('msg').textContent), null, { timeout: 15000 });
+  await clean(page);
+});
+test('mbira: the mic hears a plucked key, and the tuner names it', async () => {
+  const page = await open('mbira/index.html');
+  await page.waitForFunction(() => /Ode/.test(document.getElementById('songName').textContent));
+  await page.locator('#mic').click(); await page.locator('#play').click();
+  await page.waitForFunction(() => fretfallMbira.now.hits >= 2, null, { timeout: 15000 });
+  await page.locator('#moreBtn').click(); await page.locator('#tuneBtn').click();
+  await page.waitForFunction(() => /^E 3$/.test(document.getElementById('tuneNote').textContent) && /In tune/.test(document.getElementById('tuneSay').textContent), null, { timeout: 10000 });
   await clean(page);
 });
 

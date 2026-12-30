@@ -43,6 +43,20 @@ test('two quick tiles can be tapped nearly together, others must go in order', (
   const a = { lane: 0, t: 0 }, b = { lane: 2, t: 0.2 };
   assert.equal(P.pickTile([a, b], 2, 1), b); assert.equal(P.pickTile([a, { lane: 2, t: 1 }], 2, 1), null); assert.equal(P.pickTile([], 2, 1), undefined);
 });
+const M = vm.runInThisContext('(function(){' + read('mbira/core.js') + ';return Mbira;})()');
+test('mbira keys are laid out like a real 17-key kalimba in C', () => {
+  assert.equal(M.makeKeys(17, 60).map(k => k.letter + k.num + '.'.repeat(k.dots)).join(' '), 'D2.. B7. G5. E3. C1. A6 F4 D2 C1 E3 G5 B7 D2. F4. A6. C1.. E3..');
+});
+test('number notes read right, and words are skipped', () => {
+  const r = M.readNumbers('Some words\n1 1° 5- (1 3 5)\n4433 0 C5 5_5_', 60, 60);
+  assert.equal(r.skipped, 1);
+  assert.deepEqual(r.notes.map(n => n.midi), [60, 72, 67, 60, 64, 67, 65, 65, 64, 64, 72, 67, 67]);
+  assert.deepEqual(r.notes.map(n => n.start), [0, 1, 2, 4, 4, 4, 5, 6, 7, 8, 10, 11, 11.5]);
+});
+test('a song in another key is moved to fit the mbira', () => {
+  const f = M.fitSong([62, 66, 69, 74].map((midi, i) => ({ midi, start: i, len: 1 })), M.makeKeys(17, 60));
+  assert.equal(f.dropped, 0); assert.equal(f.moved, 0); assert.equal(f.notes.length, 4);
+});
 test('every file the app lists for offline use exists', () => {
   const list = read('sw.js').match(/const FILES = \[([\s\S]*?)\];/)[1].match(/'([^']+)'/g).map(s => s.slice(1, -1));
   for (const f of list) assert.ok(fs.existsSync(path.join(__dirname, '..', f)), f + ' is missing');

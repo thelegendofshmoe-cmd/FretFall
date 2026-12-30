@@ -8,10 +8,9 @@
   const INSTRUMENTS = [
     { id: 'guitar', name: 'Guitar', href: 'guitar/index.html', about: 'Tabs that scroll, slow down and wait for you. Tuner.' },
     { id: 'piano', name: 'Piano', href: 'piano/index.html', about: 'Falling notes by USB, mic or tapping. Has a tile game.' },
+    { id: 'mbira', name: 'Mbira', href: 'mbira/index.html', about: 'Kalimba too. Falling notes by mic or thumbs. Tuner.' },
     { id: 'bass', name: 'Bass guitar', text: 'Tabs, a tuner and Listen mode set up for a bass\'s low notes.',
       ways: ['The mic', 'Plugged in with a USB audio adapter', 'Tapping the neck on screen'] },
-    { id: 'mbira', name: 'Mbira', text: 'Notes fall toward the mbira\'s keys, drawn on screen in your tuning.',
-      ways: ['The mic, one note at a time', 'Tapping with your thumbs on screen'] },
     { id: 'drums', name: 'Drums', text: 'Beats fall toward big pads.',
       ways: ['Tapping the pads on screen', 'An electronic kit or pads that connect by USB', 'No mic for now: it can\'t tell real drums apart well enough'] }
   ];

@@ -15,50 +15,18 @@
   const COLORS = ['#ff5a36', '#ffc04d', '#45d0bf', '#f4e9de'];
 
   // ---------- sound ----------
-  let ac = null, out = null;
-  function wakeSound() {
-    if (!prefs.sound) return;
-    if (!ac) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      ac = new AC();
-      out = ac.createDynamicsCompressor();
-      out.connect(ac.destination);
-    }
-    if (ac.state !== 'running') ac.resume().catch(() => {});
-  }
-  function playNote(midi, wait, len, loud) {
-    const t = ac.currentTime + Math.max(0, wait), f = 440 * Math.pow(2, (midi - 69) / 12), dur = Math.max(0.5, Math.min(len + 0.5, 2.6));
-    const g = ac.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(loud, t + 0.006);
-    g.gain.exponentialRampToValueAtTime(loud * 0.35, t + Math.min(0.25, dur / 2));
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    g.connect(out);
-    for (const [type, times, level] of [['triangle', 1, 1], ['sine', 2, 0.35], ['sine', 3, 0.1]]) {
-      const o = ac.createOscillator(), v = ac.createGain();
-      o.type = type; o.frequency.value = f * times; v.gain.value = level;
-      o.connect(v); v.connect(g); o.start(t); o.stop(t + dur + 0.05);
-    }
-  }
+  const S = window.FFSound;
+  S.setOn(prefs.sound);
   function playTile(x, rate) {
-    if (!prefs.sound || !ac) return;
     const loud = 0.4 / Math.sqrt(Math.min(6, x.notes.length));
-    for (const n of x.notes.slice(0, 16)) playNote(n.midi, n.dt / rate, n.len / rate, loud);
-  }
-  function thud() {
-    if (!prefs.sound || !ac) return;
-    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
-    o.type = 'square'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(60, t + 0.25);
-    g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
-    o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.3);
+    for (const n of x.notes.slice(0, 16)) S.piano(n.midi, n.dt / rate, n.len / rate, loud);
   }
   function showSound() {
     for (const id of ['sound', 'cardSound']) { $(id).textContent = prefs.sound ? 'Sound on' : 'Sound off'; $(id).setAttribute('aria-pressed', String(prefs.sound)); }
   }
   for (const id of ['sound', 'cardSound']) $(id).addEventListener('click', () => {
     prefs.sound = !prefs.sound; store.set('prefs', prefs); showSound();
-    if (prefs.sound) wakeSound(); else if (ac) ac.suspend().catch(() => {});
+    S.setOn(prefs.sound);
   });
 
   // ---------- menu ----------
@@ -86,7 +54,7 @@
       t.append(n, m);
       const i = document.createElement('i'); i.innerHTML = PLAY;
       b.append(t, i);
-      b.addEventListener('click', () => { wakeSound(); start(s); });
+      b.addEventListener('click', () => { S.wake(); start(s); });
       return b;
     }));
   }
@@ -106,9 +74,9 @@
     hitY = H * 0.76;
     if (!G) return;
     // Room for the closest tiles, but never less than about a second's warning, and never a crawl
-    const want = Math.max(80, Math.min(150, H * 0.17)), S = G.song, base = S.base * G.speed;
-    pps = Math.min(hitY / (0.95 * base), Math.max(hitY / (2.3 * base), want * 1.06 / S.tight));
-    tileH = Math.max(52, Math.min(want, S.tight * pps * 0.96));
+    const want = Math.max(80, Math.min(150, H * 0.17)), base = G.song.base * G.speed, tight = G.song.tight;
+    pps = Math.min(hitY / (0.95 * base), Math.max(hitY / (2.3 * base), want * 1.06 / tight));
+    tileH = Math.max(52, Math.min(want, tight * pps * 0.96));
   }
   addEventListener('resize', layout);
   if (window.ResizeObserver) new ResizeObserver(() => layout()).observe($('game'));
@@ -177,7 +145,7 @@
   function lose(why) {
     G.streak = 0; G.lives--; G.wrongUntil = performance.now() + 500; G.safeUntil = performance.now() + 900; // a moment to catch up
     G.shake = calm ? 0 : 1;
-    thud();
+    S.thud();
     if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) { /* not allowed here */ }
     drawHud();
     if (G.lives <= 0) finish(why, false); else call(why);
@@ -204,7 +172,7 @@
   }
   let counting = 0;
   $('again').addEventListener('click', () => {
-    wakeSound();
+    S.wake();
     if (G.state !== 'pause') { start(G.from); return; }
     $('card').hidden = true; awake(true);
     let n = 3; clearInterval(counting); call('3');
@@ -223,19 +191,18 @@
 
   // ---------- fingers and keys ----------
   cv.addEventListener('pointerdown', e => {
-    e.preventDefault(); wakeSound();
+    e.preventDefault(); S.wake();
     const r = cv.getBoundingClientRect();
     press(Math.max(0, Math.min(LANES - 1, Math.floor((e.clientX - r.left) / r.width * LANES))), e.pointerId);
   });
   for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => release(e.pointerId));
   cv.addEventListener('contextmenu', e => e.preventDefault());
   cv.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); // no zoom or scroll on iPads
-  addEventListener('touchend', wakeSound, { passive: true }); // iPads only allow sound after a finger lifts
   const KEYS = { d: 0, f: 1, j: 2, k: 3 };
   addEventListener('keydown', e => {
     if (!G || e.repeat) return;
     const lane = KEYS[e.key.toLowerCase()];
-    if (lane !== undefined) { wakeSound(); press(lane, 'k' + lane); } else if (e.key === 'Escape') pause();
+    if (lane !== undefined) { S.wake(); press(lane, 'k' + lane); } else if (e.key === 'Escape') pause();
   });
   addEventListener('keyup', e => { const lane = KEYS[e.key.toLowerCase()]; if (lane !== undefined) release('k' + lane); });
 

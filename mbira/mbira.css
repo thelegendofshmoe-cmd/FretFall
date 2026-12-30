@@ -1,0 +1,55 @@
+/* The Mbira side: a wooden thumb piano at the bottom, notes falling onto its keys. */
+:root{color-scheme:dark;--bg:#1b1211;--bar:#2a1b18;--btn:#3a2621;--ink:#f4e9de;--soft:#c5ab9c;--line:#4a312b;--cool:#45d0bf;--bad:#ff7a5c;--good:#4fdc8f}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+header,footer{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bar);flex:none}
+footer{flex-wrap:wrap;justify-content:center;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+button{min-height:44px;padding:0 13px;border-radius:10px;background:var(--btn);font-weight:700;font-size:15px}
+button.hot{background:var(--hot);color:#fff;font-weight:800}
+#play{min-width:92px}
+.home{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:10px;background:var(--btn);color:var(--ink)}
+.home svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#songBtn{flex:1;text-align:left;overflow:hidden;line-height:1.15}
+#songBtn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#songBtn span{display:block;font-size:13px;font-weight:500;color:var(--soft)}
+.chip{border:2px solid var(--line);background:none}
+.chip[aria-pressed=true]{border-color:var(--cool);background:rgba(69,208,191,.18)}
+.speed{display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.speed button{width:44px;padding:0;font-size:20px}
+.speed b{min-width:3.2em;text-align:center}
+#stage{flex:1;position:relative;min-height:0;touch-action:none;-webkit-user-select:none;user-select:none}
+#cv{position:absolute;top:0;left:0;width:100%;height:100%;touch-action:none}
+#msg{position:absolute;left:12px;right:12px;top:12%;text-align:center;font-size:18px;font-weight:700;pointer-events:none;text-shadow:0 0 10px #1b1211,0 0 4px #1b1211}
+.sheet{position:fixed;top:0;right:0;bottom:0;left:0;z-index:10;display:none;background:rgba(0,0,0,.55)}
+.sheet.open{display:flex;align-items:flex-end;justify-content:center}
+.panel{width:min(640px,100%);max-height:92%;overflow:auto;padding:16px 16px calc(20px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:var(--bg)}
+.ph{display:flex;align-items:center;gap:8px}.ph h2{flex:1;margin:0;font-size:26px;font-weight:800;font-stretch:112%}
+.panel h3{font-size:17px;margin:20px 0 6px}
+.panel p{margin:8px 0;color:var(--soft)}
+.panel .help{font-size:15px}.help b{color:var(--ink)}
+.panel .warn{color:var(--bad);font-weight:700}.warn:empty{display:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.fields{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.fields label{flex:1 1 180px;display:grid;gap:3px;font-size:14px;font-weight:700}
+.fields input,.fields select{width:100%;min-height:46px;padding:0 10px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:#fffdf9;color:#1d1715}
+textarea{width:100%;min-height:150px;padding:10px;border-radius:12px;border:1px solid var(--line);background:#fffdf9;color:#1d1715;font:18px/1.5 ui-monospace,Menlo,Consolas,monospace}
+.toggle{display:flex;align-items:center;gap:10px;min-height:48px;font-weight:700}.toggle input{width:24px;height:24px;accent-color:var(--hot)}
+#songList h3{margin-bottom:0}
+.song{display:flex;align-items:center;gap:8px;border-bottom:2px solid #7d5c3e}
+.song .open{flex:1;min-height:58px;padding:6px 4px;text-align:left;background:none;border-radius:0}
+.song .open b{display:block;font-size:17px;line-height:1.25}.song .open span{display:block;font-size:14px;font-weight:500;color:var(--soft)}
+.song.cur .open b{color:var(--hot)}
+.song .x{background:none;color:var(--bad);font-size:14px}
+#tuneBox{text-align:center;padding:12px;border-radius:14px;background:var(--bar)}
+#tuneNote{display:block;font-size:56px;line-height:1.1;font-weight:800;font-stretch:115%}
+#tuneSay{font-weight:700}
+.gauge{position:relative;height:34px;margin:10px 0;border-radius:10px;background:linear-gradient(90deg,#7a2d1d 0 30%,var(--btn) 30% 44%,#1f7a4a 44% 56%,var(--btn) 56% 70%,#7a2d1d 70%)}
+.gauge i{position:absolute;top:-4px;bottom:-4px;left:50%;width:6px;margin-left:-3px;border-radius:3px;background:var(--ink);transition:left .08s linear}
+/* Phone sideways: as much room as possible for the keys */
+@media (orientation:landscape) and (max-height:520px){
+  header{position:absolute;top:0;left:0;z-index:2;width:46%;background:none;padding:6px}
+  #moreBtn{font-size:14px;padding:0 10px}
+  footer{position:absolute;top:0;right:0;z-index:2;width:54%;background:none;padding:6px;justify-content:flex-end;flex-wrap:nowrap;gap:5px}
+  footer button{padding:0 9px;font-size:13px}#play{min-width:64px}#restart{display:none}.speed{display:none}
+  #msg{top:24%}
+}
