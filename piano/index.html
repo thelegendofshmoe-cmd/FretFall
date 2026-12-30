@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Piano · FretFall</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1220">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" type="image/png" href="../icons/favicon.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FretFall">
+<link rel="stylesheet" href="piano.css">
+</head>
+<body>
+<header id="hdr">
+  <div class="row setup">
+    <a class="home" href="../index.html" aria-label="Back to all instruments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9"/></svg></a>
+    <h1>Piano</h1>
+    <button id="installBtn" class="hidden">Install app</button>
+    <button id="connect">Connect USB</button>
+    <span id="midiStatus" class="stat">No keyboard connected</span>
+    <button id="micBtn">Use mic</button>
+    <label class="stat hidden" id="micSensWrap">Mic
+      <select id="micSens"><option value="high">Quiet room</option><option value="med" selected>Normal</option><option value="low">Noisy room</option></select>
+    </label>
+    <label class="stat hidden" id="micPickWrap">Input <select id="micPick"></select></label>
+    <span id="micStatus" class="stat"></span>
+  </div>
+  <div class="row setup">
+    <label class="stat">Song <select id="songSel"></select></label>
+    <button id="loadBtn">Load MIDI files</button>
+    <input type="file" id="fileIn" class="hidden" multiple>
+    <button id="recBtn">Record</button>
+    <button id="saveMidBtn" class="hidden">Save .mid</button>
+    <button id="removeBtn" class="hidden">Remove song</button>
+    <label class="stat" id="partWrap">Part <select id="partSel"></select></label>
+    <label class="stat">Hands
+      <select id="handSel"><option value="both">Both</option><option value="R">Right only</option><option value="L">Left only</option></select>
+    </label>
+    <label class="stat">Keys
+      <select id="keysSel">
+        <option value="auto">Fit song</option>
+        <option value="25">25 (C3-C5)</option>
+        <option value="37">37 (C3-C6)</option>
+        <option value="49">49 (C2-C6)</option>
+        <option value="61">61 (C2-C7)</option>
+        <option value="76">76 (E1-G7)</option>
+        <option value="88">88 (A0-C8)</option>
+      </select>
+    </label>
+  </div>
+  <div class="row">
+    <button id="setupBtn" title="Show or hide the song and device settings">Settings &#9662;</button>
+    <button id="play">Start</button>
+    <button id="restart">Restart</button>
+    <label class="stat">Tempo
+      <button id="slower">-</button> <b id="tempoLabel">100%</b> <button id="faster">+</button>
+    </label>
+    <label class="stat"><input type="checkbox" id="waitMode" checked> Wait mode</label>
+    <span class="stat">Right <b id="hits">0</b> &middot; Wrong <b id="wrong">0</b> &middot; Accuracy <b id="acc">-</b></span>
+  </div>
+  <div class="row setup"><span id="songInfo"></span></div>
+</header>
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="msg">Pick a song, press Start, then play the glowing key.<br><span class="stat">No keyboard? Use A S D F G H J K on a computer, or tap the keys.</span></div>
+  <div id="dropHint">Drop a MIDI file here</div>
+  <div id="rotateHint">Turn your phone sideways for bigger keys</div>
+  <div id="playBar"><button id="play2">Start</button><span class="stat" id="miniStats">Right 0 &middot; Wrong 0</span></div>
+</div>
+
+<script src="../shared/app.js"></script>
+<script src="../shared/library.js"></script>
+<script src="../shared/mic.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

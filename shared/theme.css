@@ -1,0 +1,17 @@
+/* Colors and type shared by the home screen and the Guitar side.
+   Plain variables (no light-dark() or color-mix()) so older iPads can read them. */
+@font-face{font-family:Archivo;src:url(../vendor/archivo/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{color-scheme:dark;
+  --bg:#1b1211; --bar:#2a1b18; --btn:#3a2621; --ink:#f4e9de; --soft:#c5ab9c; --line:#4a312b;
+  --hot:#ff5a36; --hot-ink:#fff; --hot-wash:rgba(255,90,54,.18); --cool:#45d0bf; --cool-ink:#08201d;
+  --paper:#fffdf9; --paper-ink:#1d1715; --good:#4fdc8f; --good-ink:#06210f; --bad:#ff7a5c; --bad-ink:#2a0a03}
+@media (prefers-color-scheme:light){:root{color-scheme:light;
+  --bg:#efe5da; --bar:#e3d4c5; --btn:#d5c2b0; --ink:#241512; --soft:#6c5248; --line:#cdb8a6;
+  --cool:#0b756b; --cool-ink:#fff; --good:#11804a; --good-ink:#fff; --bad:#b32411; --bad-ink:#fff}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--cool);outline-offset:2px}
+a{color:var(--cool)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

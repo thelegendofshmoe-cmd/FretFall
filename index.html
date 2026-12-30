@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FretFall</title>
+<meta name="description" content="Practice guitar and piano with any song: tabs that wait for you, falling notes, a tuner, and one song list.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1b1211">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FretFall">
+<link rel="stylesheet" href="shared/theme.css">
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>FretFall</h1>
+    <p>Pick an instrument.</p>
+  </header>
+
+  <nav id="strings" aria-label="Instruments"></nav>
+
+  <p id="deviceNote" class="note" hidden></p>
+
+  <section>
+    <h2>Your songs</h2>
+    <p id="songNote" class="note">Checking this device…</p>
+    <div class="btns">
+      <button id="btnSave" type="button">Save backup</button>
+      <button id="btnOpen" type="button">Open backup</button>
+      <button id="btnInstall" class="hot" type="button" hidden>Install FretFall</button>
+    </div>
+    <input id="backupFile" type="file" accept=".json,application/json" hidden>
+    <p id="msg" role="status"></p>
+  </section>
+</main>
+
+<dialog id="soon" aria-labelledby="soonH">
+  <h2 id="soonH"></h2>
+  <p id="soonText"></p>
+  <h3>How you'll be able to play it</h3>
+  <ul id="soonWays"></ul>
+  <button id="soonClose" class="hot" type="button">Close</button>
+</dialog>
+
+<script src="shared/app.js"></script>
+<script src="shared/library.js"></script>
+<script src="home.js"></script>
+</body>
+</html>
