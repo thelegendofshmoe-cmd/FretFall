@@ -20,6 +20,9 @@ h2{font-size:22px;font-weight:800;font-stretch:110%;margin:0 0 4px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .btns button,dialog button{min-height:48px;padding:0 16px;border-radius:12px;font-weight:700;background:var(--btn)}
 .btns .hot,dialog .hot{background:var(--hot);color:var(--hot-ink);font-weight:800}
+#old{margin:14px 0;padding:14px 16px;border-radius:14px;background:var(--bar)}
+#old p{margin:0 0 10px}
+#old button{min-height:48px;padding:0 16px;border-radius:12px;background:var(--hot);color:var(--hot-ink);font-weight:800}
 #msg{min-height:1.5em;font-weight:700;margin:12px 0 0}
 dialog{width:min(440px,calc(100vw - 32px));border:1px solid var(--line);border-radius:20px;background:var(--bg);color:var(--ink);padding:22px}
 dialog::backdrop{background:rgba(0,0,0,.55)}
