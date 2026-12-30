@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mbira · FretFall</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1b1211">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" type="image/png" href="../icons/favicon.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FretFall">
+<link rel="stylesheet" href="../shared/theme.css">
+<link rel="stylesheet" href="mbira.css">
+</head>
+<body>
+<header>
+  <a class="home" href="../index.html" aria-label="Back to all instruments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9"/></svg></a>
+  <button id="songBtn" type="button"><b id="songName">Songs</b><span id="stats"></span></button>
+  <button id="moreBtn" type="button" aria-label="Settings and tuner">Tune &amp; settings</button>
+</header>
+<main id="stage"><canvas id="cv"></canvas><div id="msg" role="status"></div></main>
+<footer>
+  <button id="play" class="hot" type="button">Start</button>
+  <button id="restart" type="button">Restart</button>
+  <button id="wait" class="chip" type="button" aria-pressed="true">Wait for me</button>
+  <button id="demo" class="chip" type="button" aria-pressed="false">Play it for me</button>
+  <button id="mic" class="chip" type="button" aria-pressed="false">Mic</button>
+  <span class="speed"><button id="slower" type="button" aria-label="Slower">−</button><b id="tempo">100%</b><button id="faster" type="button" aria-label="Faster">+</button></span>
+</footer>
+
+<div class="sheet" id="songSheet" role="dialog" aria-modal="true" aria-labelledby="songH"><div class="panel">
+  <div class="ph"><h2 id="songH">Songs</h2><button data-close type="button">Close</button></div>
+  <div class="row"><button id="writeBtn" class="hot" type="button">Type number notes</button><button id="fileBtn" type="button">Load MIDI files</button></div>
+  <input id="file" type="file" multiple hidden>
+  <p id="songMsg" class="warn"></p>
+  <div id="songList"></div>
+</div></div>
+
+<div class="sheet" id="writeSheet" role="dialog" aria-modal="true" aria-labelledby="writeH"><div class="panel">
+  <div class="ph"><h2 id="writeH">Type number notes</h2><button data-close type="button">Close</button></div>
+  <p>Use the numbers stamped on your keys, or paste them from a kalimba song online.</p>
+  <div class="fields"><label>Song name<input id="wName" type="text" autocomplete="off" placeholder="My song"></label><label class="small">Speed (beats a minute)<input id="wBpm" type="number" min="30" max="240" value="100" inputmode="numeric"></label></div>
+  <textarea id="wText" spellcheck="false" placeholder="1 1 5 5 6 6 5-&#10;4 4 3 3 2 2 1-"></textarea>
+  <p class="help"><b>1°</b> or <b>1'</b> one dot up, <b>1°°</b> two dots up. <b>5-</b> hold it longer. <b>5_</b> quicker. <b>0</b> rest. <b>(1 3 5)</b> together. Letters like <b>C E G</b> work too. Lines of words are skipped.</p>
+  <p id="wMsg" class="warn"></p>
+  <div class="row"><button id="wTry" type="button">Hear it</button><button id="wSave" class="hot" type="button">Save song</button></div>
+</div></div>
+
+<div class="sheet" id="moreSheet" role="dialog" aria-modal="true" aria-labelledby="moreH"><div class="panel">
+  <div class="ph"><h2 id="moreH">Tune &amp; settings</h2><button data-close type="button">Close</button></div>
+  <h3>Tuner</h3>
+  <p>Pluck one key at a time, close to this device.</p>
+  <div id="tuneBox"><b id="tuneNote">–</b><div class="gauge"><i id="needle"></i></div><span id="tuneSay">Tap Start tuner</span></div>
+  <div class="row"><button id="tuneBtn" class="hot" type="button">Start tuner</button></div>
+  <h3>Your mbira</h3>
+  <div class="fields">
+    <label>Keys<select id="count"><option value="17">17 keys</option><option value="10">10 keys</option></select></label>
+    <label>Tuned to<select id="root"><option value="60">C (most common)</option><option value="59">B</option><option value="58">B flat</option><option value="57">A</option><option value="55">G</option><option value="53">F</option><option value="62">D</option><option value="64">E</option></select></label>
+  </div>
+  <label class="toggle"><input id="big" type="checkbox"> Make this song's keys bigger</label>
+  <label class="toggle"><input id="sound" type="checkbox"> Sound when I tap</label>
+  <div class="fields" id="micWrap"><label>Mic or input<select id="micPick"></select></label></div>
+</div></div>
+
+<script src="../shared/app.js"></script>
+<script src="../shared/library.js"></script>
+<script src="../shared/mic.js"></script>
+<script src="../shared/sound.js"></script>
+<script src="../piano/core.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
