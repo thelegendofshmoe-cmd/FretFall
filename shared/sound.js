@@ -49,6 +49,23 @@
     ring(freq(midi), t, [['sine', 1, 1, d], ['sine', 2, 0.12, d * 0.5], ['sine', 5.8, 0.14, 0.16]], loud || 0.5);
     noise(t, 0.02, 0.06, 'bandpass', 2500);
   }
+  function drop(from, to, dur, loud, type) { // a drum skin: the pitch falls fast
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    o.type = type || 'sine'; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + dur * 0.4);
+    g.gain.setValueAtTime(loud, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.02);
+  }
+  const KIT = {
+    kick() { drop(150, 48, 0.4, 0.95); noise(ac.currentTime, 0.02, 0.2, 'lowpass', 1800); },
+    snare() { noise(ac.currentTime, 0.2, 0.5, 'highpass', 1400); drop(240, 170, 0.14, 0.4, 'triangle'); },
+    hat() { noise(ac.currentTime, 0.06, 0.32, 'highpass', 7500); },
+    crash() { noise(ac.currentTime, 1.3, 0.36, 'highpass', 4500); },
+    ride() { noise(ac.currentTime, 0.45, 0.15, 'highpass', 8500); ring(3100, ac.currentTime, [['sine', 1, 1, 0.5], ['sine', 1.47, 0.6, 0.4]], 0.06); },
+    tom() { drop(230, 145, 0.35, 0.65); },
+    floor() { drop(150, 85, 0.5, 0.75); }
+  };
+  function drum(name) { if (ready() && KIT[name]) KIT[name](); }
+  function click(high) { if (ready()) ring(high ? 1760 : 1175, ac.currentTime, [['square', 1, 1, 0.05]], 0.12); }
   function thud() {
     if (!ready()) return;
     const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
@@ -57,5 +74,5 @@
     o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.3);
   }
   addEventListener('touchend', () => { if (ac) wake(); }, { passive: true }); // iPads only allow sound after a finger lifts
-  window.FFSound = { wake, setOn, get on() { return on; }, piano, mbira, thud };
+  window.FFSound = { wake, setOn, get on() { return on; }, piano, mbira, drum, click, thud };
 })();

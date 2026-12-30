@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Drums · FretFall</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1b1211">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" type="image/png" href="../icons/favicon.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FretFall">
+<link rel="stylesheet" href="../shared/theme.css">
+<link rel="stylesheet" href="../shared/side.css">
+</head>
+<body>
+<header>
+  <a class="home" href="../index.html" aria-label="Back to all instruments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9"/></svg></a>
+  <button id="songBtn" type="button"><b id="songName">Beats</b><span id="stats"></span></button>
+  <button id="usb" type="button">USB kit</button>
+</header>
+<main id="stage"><canvas id="cv"></canvas><div id="msg" role="status"></div></main>
+<footer>
+  <button id="play" class="hot" type="button">Start</button>
+  <button id="restart" type="button">Restart</button>
+  <button id="wait" class="chip" type="button" aria-pressed="false">Wait for me</button>
+  <button id="demo" class="chip" type="button" aria-pressed="false">Play it for me</button>
+  <button id="click" class="chip" type="button" aria-pressed="true">Click</button>
+  <button id="sound" class="chip" type="button" aria-pressed="true">Sound</button>
+  <span class="speed"><button id="slower" type="button" aria-label="Slower">−</button><b id="tempo">100%</b><button id="faster" type="button" aria-label="Faster">+</button></span>
+</footer>
+
+<div class="sheet" id="songSheet" role="dialog" aria-modal="true" aria-labelledby="songH"><div class="panel">
+  <div class="ph"><h2 id="songH">Beats and songs</h2><button data-close type="button">Close</button></div>
+  <div class="row"><button id="writeBtn" class="hot" type="button">Paste a drum tab</button><button id="fileBtn" type="button">Load MIDI files</button><button id="freeBtn" type="button">Just play the drums</button></div>
+  <input id="file" type="file" multiple hidden>
+  <p id="songMsg" class="warn"></p>
+  <div id="songList"></div>
+</div></div>
+
+<div class="sheet" id="writeSheet" role="dialog" aria-modal="true" aria-labelledby="writeH"><div class="panel">
+  <div class="ph"><h2 id="writeH">Paste a drum tab</h2><button data-close type="button">Close</button></div>
+  <p>One line for each drum. An x or o is a hit.</p>
+  <div class="fields"><label>Song name<input id="wName" type="text" autocomplete="off" placeholder="My beat"></label><label>Speed (beats a minute)<input id="wBpm" type="number" min="30" max="240" value="90" inputmode="numeric"></label></div>
+  <textarea id="wText" spellcheck="false" placeholder="HH|x-x-x-x-x-x-x-x-|&#10;SD|----o-------o---|&#10;BD|o-------o-------|"></textarea>
+  <p class="help"><b>HH</b> hi-hat, <b>SD</b> snare, <b>BD</b> kick, <b>CC</b> crash, <b>RD</b> ride, <b>T1</b> tom, <b>FT</b> floor tom.</p>
+  <p id="wMsg" class="warn"></p>
+  <div class="row"><button id="wSave" class="hot" type="button">Save beat</button></div>
+</div></div>
+
+<script src="../shared/app.js"></script>
+<script src="../shared/library.js"></script>
+<script src="../shared/sound.js"></script>
+<script src="../piano/core.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

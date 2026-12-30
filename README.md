@@ -1,6 +1,6 @@
 # FretFall
 
-Practice guitar, piano and mbira with any song, on a phone, tablet or computer. More instruments are coming: bass guitar and drums.
+Practice guitar, piano, mbira and drums with any song, on a phone, tablet or computer. Bass guitar is coming next.
 
 **Open the app:** https://thelegendofshmoe-cmd.github.io/FretFall/ (in Chrome, tap **Install app** to put it on your home screen)
 
@@ -8,6 +8,8 @@ Practice guitar, piano and mbira with any song, on a phone, tablet or computer. 
 - **Piano:** falling notes that wait for the right key. Play with a USB keyboard, the mic, or by tapping. Opens MIDI files and records from the keyboard. The **Game** button turns any piano song into a tile-tapping game. **One hand** (on by default on phones) shows a few big keys and which finger to use.
 
 - **Mbira:** a 17-key kalimba on screen, or your own through the mic. Type songs as number notes (1 1 5 5 6 6 5-) or load MIDI files. Includes a tuner.
+
+- **Drums:** falling beats onto big pads, with a click. Tap, or plug in a USB kit. Paste drum tabs or load MIDI files.
 
 Every device gets every instrument. iPad and iPhone browsers can't connect USB keyboards, so there it's the mic or tapping.
 

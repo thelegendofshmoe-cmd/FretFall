@@ -73,7 +73,8 @@ function builtInToSong(b) {
 
 // ---------- Standard MIDI file reader (.mid / .midi) ----------
 // Returns { name, parts:[{name, notes:[{midi,start,len,channel}]}] }, times in seconds.
-function parseMidi(buf) {
+// With drums = true it returns { name, hits: [{midi, start}] } from the drum channel instead.
+function parseMidi(buf, drums) {
   let bytes = new Uint8Array(buf);
   // Find "MThd" (also handles .rmi files that wrap a MIDI file)
   let off = -1;
@@ -147,6 +148,12 @@ function parseMidi(buf) {
     for (const m of map) { if (m.tick <= tick) base = m; else break; }
     return base.sec + (tick - base.tick) / ppq * base.us / 1e6;
   };
+
+  if (drums) {
+    const hits = tracks.flatMap(tr => tr.notes.filter(n => n.channel === 9).map(n => ({ midi: n.midi, start: toSec(n.startTick) }))).sort((a, b) => a.start - b.start);
+    if (!hits.length) throw new Error('No drums found in this MIDI file.');
+    return { name: songTitle, hits };
+  }
 
   // Make parts: one per track; a lone track with several channels is split by channel.
   // Channel 10 (drums) is left out.

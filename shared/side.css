@@ -1,4 +1,4 @@
-/* The Mbira side: a wooden thumb piano at the bottom, notes falling onto its keys. */
+/* The look shared by the Mbira and Drums sides: top bar, picture, buttons, and pull-up sheets. */
 :root{color-scheme:dark;--bg:#1b1211;--bar:#2a1b18;--btn:#3a2621;--ink:#f4e9de;--soft:#c5ab9c;--line:#4a312b;--cool:#45d0bf;--bad:#ff7a5c;--good:#4fdc8f}
 html,body{height:100%}
 body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}

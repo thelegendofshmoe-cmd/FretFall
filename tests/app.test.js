@@ -46,9 +46,9 @@ const songs = page => page.evaluate(async () => (await FFLibrary.all()).map(s =>
 
 test('home shows every instrument, and the unfinished ones say so', async () => {
   const page = await open('');
-  assert.deepEqual(await page.locator('.string b').allTextContents(), ['Guitar', 'Piano', 'Mbira', 'Bass guitar', 'Drums']);
-  await page.getByRole('button', { name: /Drums/ }).click();
-  assert.match(await page.locator('#soon').innerText(), /No mic for now/);
+  assert.deepEqual(await page.locator('.string b').allTextContents(), ['Guitar', 'Piano', 'Mbira', 'Drums', 'Bass guitar']);
+  await page.getByRole('button', { name: /Bass/ }).click();
+  assert.match(await page.locator('#soon').innerText(), /Coming soon: Bass guitar/);
   await page.locator('#soonClose').click();
   await page.getByRole('link', { name: /Guitar/ }).click();
   await guitarReady(page);
@@ -273,6 +273,33 @@ test('mbira: the mic hears a plucked key, and the tuner names it', async () => {
   await page.waitForFunction(() => fretfallMbira.now.hits >= 2, null, { timeout: 15000 });
   await page.locator('#moreBtn').click(); await page.locator('#tuneBtn').click();
   await page.waitForFunction(() => /^E 3$/.test(document.getElementById('tuneNote').textContent) && /In tune/.test(document.getElementById('tuneSay').textContent), null, { timeout: 10000 });
+  await clean(page);
+});
+
+test('drums: a USB kit plays a beat in time', async () => {
+  const page = await open('drums/index.html', { init: FAKE_MIDI });
+  await page.waitForFunction(() => /First rock/.test(document.getElementById('songName').textContent));
+  await page.locator('#usb').click(); await page.waitForFunction(() => /Test keyboard/.test(document.getElementById('msg').textContent));
+  await page.locator('#play').click();
+  const NOTE = { hat: 42, snare: 38, kick: 36 };
+  const r = await page.evaluate(NOTE => new Promise(ok => { const end = performance.now() + 9000; (function go() { const n = fretfallDrums.now; for (const g of n.groups.slice(n.at, n.at + 3)) if (n.time >= g[0].start) for (const x of g) if (!x.done && !x.miss) press(NOTE[x.pad]); if (performance.now() > end) return ok(n); requestAnimationFrame(go); })(); }), NOTE);
+  assert.ok(r.hits > 15, r.hits + ' hits'); assert.equal(r.missed, 0); assert.ok(r.tight / r.hits > 0.9);
+  await clean(page);
+});
+test('drums: missing counts, waiting waits, and pasted tabs are kept', async () => {
+  const page = await open('drums/index.html');
+  await page.waitForFunction(() => /First rock/.test(document.getElementById('songName').textContent));
+  await page.locator('#play').click();
+  await page.waitForFunction(() => fretfallDrums.now.missed >= 4, null, { timeout: 15000 });
+  await page.locator('#restart').click(); await page.locator('#wait').click(); await page.locator('#play').click();
+  await page.waitForTimeout(4200);
+  assert.deepEqual(await page.evaluate(() => { const n = fretfallDrums.now; return [n.at, n.missed, n.time === n.groups[0][0].start]; }), [0, 0, true]);
+  await page.locator('#songBtn').click(); await page.locator('#writeBtn').click();
+  await page.locator('#wName').fill('Mine'); await page.locator('#wText').fill('My beat\nHH|x-x-x-x-|\nBD|o---o---|'); await page.locator('#wSave').click();
+  await page.waitForFunction(() => document.getElementById('songName').textContent === 'Mine');
+  await page.reload(); await page.waitForFunction(() => document.getElementById('songName').textContent === 'Mine');
+  await page.locator('#songBtn').click(); await page.locator('#freeBtn').click();
+  assert.equal(await page.evaluate(() => fretfallDrums.now.boxes.length), 7);
   await clean(page);
 });
 
