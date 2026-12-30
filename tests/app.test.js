@@ -159,6 +159,34 @@ const BOT = until => new Promise(ok => {
     requestAnimationFrame(go);
   })();
 });
+test('piano: One hand asks a phone to turn, then for five fingers, then plays', async () => {
+  const page = await open('piano/index.html', { viewport: { width: 390, height: 780 }, screen: { width: 390, height: 780 }, isMobile: true, hasTouch: true, init: () => Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 10 }) });
+  assert.ok(await page.locator('#oneHand').isChecked(), 'on by default on a phone');
+  await page.locator('#play').click();
+  assert.match(await page.locator('#msg').innerText(), /Turn your phone sideways/);
+  await page.setViewportSize({ width: 780, height: 390 });
+  await page.waitForFunction(() => /all five fingers/.test(document.getElementById('msg').textContent));
+  const touch = (type, id, midi) => page.evaluate(([type, id, midi]) => { const k = keyRects.get(midi), c = document.getElementById('cv'), r = c.getBoundingClientRect(); c.dispatchEvent(new PointerEvent(type, { clientX: r.left + k.x + k.w / 2, clientY: r.top + lineY + keyH * 0.85, pointerId: id, bubbles: true, cancelable: true })); }, [type, id, midi]);
+  await touch('pointerdown', 1, 60); await touch('pointerdown', 2, 67); // two thumbs
+  assert.equal(await page.evaluate(() => playing), false);
+  await touch('pointerdown', 3, 62); await touch('pointerdown', 4, 64); await touch('pointerdown', 5, 65);
+  assert.equal(await page.evaluate(() => playing), true);
+  for (let i = 1; i <= 5; i++) await touch('pointerup', i, 60);
+  await page.waitForTimeout(3300);
+  await touch('pointerdown', 1, 64); await touch('pointerup', 1, 64);
+  assert.equal(await page.evaluate(() => hits), 1);
+  await clean(page);
+});
+test('piano: One hand can be turned off, and computers keep both hands', async () => {
+  const page = await open('piano/index.html');
+  assert.equal(await page.locator('#oneHand').isChecked(), false);
+  await page.locator('#oneHand').check(); await page.reload();
+  assert.ok(await page.locator('#oneHand').isChecked());
+  await page.locator('#oneHand').uncheck();
+  await page.locator('#play').click();
+  assert.equal(await page.evaluate(() => playing), true);
+  await clean(page);
+});
 test('game: a song can be played to the end, and the best score is kept', async () => {
   const page = await open('piano/index.html');
   await page.locator('#gameBtn').click();

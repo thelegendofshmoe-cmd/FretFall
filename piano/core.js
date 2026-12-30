@@ -212,6 +212,45 @@ function buildPlay(song, partIdx, hands, keys) {
   return { notes: kept, low, high, moved };
 }
 
+// ---------- One hand: the tune only, few big keys, and which finger plays each note ----------
+const whiteNo = m => 7 * Math.floor(m / 12) + [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][m % 12]; // counts white keys; a black key shares its left neighbor's
+const whiteMidi = w => 12 * Math.floor(w / 7) + [0, 2, 4, 5, 7, 9, 11][w % 7];
+const HAND_KEYS = 8; // at most this many white keys on screen, so they stay big
+function buildOneHand(song, partIdx, hand) {
+  // One note at a time: the top one of each chord
+  const groups = buildGroups(buildPlay(song, partIdx, hand, '88').notes);
+  const notes = groups.map(g => ({ ...g[g.length - 1], orig: undefined, done: false }));
+  if (!notes.length) return { notes, low: 60, high: 67, moved: 0 };
+  // Pick the stretch of keys that holds the most notes; the rest move by octaves
+  const ws = notes.map(n => whiteNo(n.midi)), min = Math.min(...ws), max = Math.max(...ws);
+  const count = Math.max(5, Math.min(HAND_KEYS, max - min + 1));
+  let low = min, best = -1;
+  for (let w = min; w <= Math.max(min, max - count + 1); w++) { const hit = ws.filter(x => x >= w && x < w + count).length; if (hit > best) { best = hit; low = w; } }
+  let moved = 0;
+  for (const n of notes) {
+    const was = n.midi;
+    while (whiteNo(n.midi) < low) n.midi += 12;
+    while (whiteNo(n.midi) >= low + count) n.midi -= 12;
+    if (whiteNo(n.midi) < low) n.midi += 12; // fits neither way when fewer than 8 keys show: keep it just outside, then clamp
+    if (whiteNo(n.midi) >= low + count) n.midi = whiteMidi(low + count - 1);
+    if (n.midi !== was) moved++;
+  }
+  // Fingers: the hand covers five white keys and only shifts when a note is out of reach
+  let at = null;
+  notes.forEach((n, i) => {
+    const w = whiteNo(n.midi);
+    if (at === null || w < at || w > at + 4) {
+      // Look ahead for a place that covers the most notes from here
+      let a = w, far = -1;
+      for (let s = Math.max(low, w - 4); s <= Math.min(w, low + count - 5); s++) { let k = i; while (k < notes.length && whiteNo(notes[k].midi) >= s && whiteNo(notes[k].midi) <= s + 4) k++; if (k > far) { far = k; a = s; } }
+      n.shift = at !== null; at = a;
+    }
+    n.finger = hand === 'L' ? 5 - (w - at) : w - at + 1;
+    n.home = at;
+  });
+  return { notes, low: whiteMidi(low), high: whiteMidi(low + count - 1), moved };
+}
+
 // Notes that start within 60 ms of each other are one chord: wait mode asks for all of them.
 function buildGroups(notes) {
   const groups = [];
