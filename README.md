@@ -7,7 +7,7 @@ Practice guitar, piano, mbira and drums with any song, on a phone, tablet or com
 - **Guitar:** scrolling tabs with sound, slow-down and looping. Listen mode waits for you to play each note. Includes a tuner. Opens Guitar Pro, MusicXML and text tabs.
 - **Piano:** falling notes that wait for the right key. Play with a USB keyboard, the mic, or by tapping. Opens MIDI files and records from the keyboard. The **Game** button turns any piano song into a tile-tapping game. **One hand** (on by default on phones) shows a few big keys and which finger to use.
 
-- **Mbira:** a 17-key kalimba on screen, or your own through the mic. Type songs as number notes (1 1 5 5 6 6 5-) or load MIDI files. Includes a tuner.
+- **Mbira:** a 17-key kalimba on screen, or your own through the mic. Paste songs as letters (C C G G) or numbers (1 1 5 5), change one into the other, or load MIDI files. Includes a tuner.
 
 - **Drums:** falling beats onto big pads, with a click. Tap, or plug in a USB kit. Paste drum tabs or load MIDI files.
 

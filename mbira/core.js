@@ -15,42 +15,102 @@ const Mbira = (() => {
     return [...L, ...R];
   }
 
-  // Number notes, the way kalimba songs are usually shared: 1 1 5 5 6 6 5-
-  // 1° or 1' or 1* is an octave up, 1, an octave down, - holds a beat longer, _ is half as long, 0 rests, (1 3 5) together.
-  // Letters work too: C E G, or C5. Lines that aren't notes (lyrics, titles) are skipped.
-  const NOTE = "(?:([0-7])|([A-G])(#|b)?([3-7])?)([°'’`*.·•˙^]*)(,*)(_*)(-*)";
-  function readNumbers(text, bpm, root) {
-    const beat = 60 / (bpm || 100), notes = [];
-    let t = 0, skipped = 0, lastLen = 0, lastFrom = 0;
-    const one = m => {
-      if (m[1] === '0') return null;
-      let midi;
-      if (m[1]) midi = root + SCALE[m[1] - 1];
-      else {
-        const pc = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[2]] + (m[3] === '#' ? 1 : m[3] === 'b' ? -1 : 0);
-        midi = m[4] ? 12 * (Number(m[4]) + 1) + pc : root + ((pc - root) % 12 + 12) % 12;
+  // Notes written as text, the way kalimba songs are usually shared.
+  // Numbers: 1 1 5 5 6 6 5-   Letters: C C G G A A G-   Both work, even mixed.
+  // An octave up is ^ or ° or ' or *, twice for two. A comma is an octave down. C5 (letter and octave) works too.
+  // - holds a beat longer, _ is half as long, 0 rests, (1 3 5) together. "Repeat" plays everything above it again.
+  // Lines that aren't notes (lyrics, titles) are skipped.
+  const UP = "°'’`*.·•˙^";
+  const NOTE = "(?:([0-7])(#|b)?|([A-G])(#|b)?([3-7])?)([" + UP + "]*)(,*)(_*)(-*)";
+  const all = () => new RegExp(NOTE, 'g');
+  const REPEAT = /^[\s(\[]*repeat(?:\s*(?:x\s*)?(\d)\s*x?|\s+(?:all|song|from (?:the )?(?:start|beginning|top)))?[\s)\].!:]*$/i;
+  const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const bend = a => (a === '#' ? 1 : a === 'b' ? -1 : 0);
+  const mod = (n, m) => ((n % m) + m) % m;
+
+  // One line of text: { kind: 'notes' | 'words' | 'repeat' | 'blank', text, times }
+  function readLine(raw) {
+    let text = raw.trim();
+    if (!text) return { kind: 'blank', text };
+    const r = text.match(REPEAT);
+    if (r) return { kind: 'repeat', text, times: Math.max(1, Math.min(8, Number(r[1]) || 1)) };
+    // Small letters count only when the whole line is spaced-out single notes, so "a bad cab" stays words
+    if (new RegExp('^[a-g][#b]?[' + UP + ',_-]*(\\s+[a-g][#b]?[' + UP + ',_-]*)+$').test(text)) text = text.replace(/(^|\s)([a-g])/g, (_, a, b) => a + b.toUpperCase());
+    const left = text.replace(/\(([^)]*)\)([_-]*)/g, (_, a) => a.replace(all(), '')).replace(all(), '').replace(/[-|\s:/]/g, '');
+    return { kind: left || !/[1-7A-G]/.test(text) ? 'words' : 'notes', text };
+  }
+  // The pitch of one written note. m: a match of NOTE. Returns null for a rest.
+  function pitch(m, root) {
+    if (m[1] === '0') return null;
+    let midi;
+    if (m[1]) midi = root + SCALE[m[1] - 1] + bend(m[2]);
+    else { const pc = PC[m[3]] + bend(m[4]); midi = m[5] ? 12 * (Number(m[5]) + 1) + pc : root + mod(pc - root, 12); }
+    return midi + 12 * m[6].length - 12 * m[7].length;
+  }
+
+  function readNotes(text, bpm, root) {
+    const beat = 60 / (bpm || 100), notes = [], lines = String(text || '').split(/\r?\n/).map(readLine);
+    // Most shared tabs don't mark any rhythm. Then the last note of each line rings longer, so it breathes.
+    const plain = !lines.some(l => l.kind === 'notes' && /[-_]|\b0\b/.test(l.text));
+    let t = 0, skipped = 0, from = 0;
+    for (const l of lines) {
+      if (l.kind === 'words') skipped++;
+      if (l.kind === 'repeat' && t > 0) {
+        const once = notes.slice(), long = t;
+        for (let i = 1; i <= l.times; i++) for (const n of once) notes.push({ midi: n.midi, start: n.start + i * long, len: n.len });
+        t = long * (l.times + 1);
       }
-      return midi + 12 * m[5].length - 12 * m[6].length;
-    };
-    for (const raw of String(text || '').split(/\r?\n/)) {
-      const line = raw.trim();
-      if (!line) continue;
-      const left = line.replace(/\(([^)]*)\)([_-]*)/g, (_, a) => a.replace(new RegExp(NOTE, 'g'), '')).replace(new RegExp(NOTE, 'g'), '').replace(/[-|\s:/]/g, '');
-      if (left || !/[1-7A-G]/.test(line)) { skipped++; continue; }
-      const re = new RegExp('\\(([^)]*)\\)(_*)(-*)|' + NOTE + '|(-)', 'g');
-      let m;
-      while ((m = re.exec(line))) {
-        if (m[0] === '-') { for (const n of notes.slice(lastFrom)) n.len += beat; t += beat; continue; } // a dash on its own
-        const chord = m[1] !== undefined;
-        const midis = chord ? [...m[1].matchAll(new RegExp(NOTE, 'g'))].map(one) : [one(m.slice(3))];
-        const half = chord ? m[2] : m[10], hold = chord ? m[3] : m[11];
-        lastLen = beat * (1 + hold.length) * Math.pow(0.5, half.length);
-        lastFrom = notes.length;
-        for (const midi of midis) if (midi !== null) notes.push({ midi, start: t, len: lastLen });
-        t += lastLen;
+      if (l.kind !== 'notes') continue;
+      const re = new RegExp('\\(([^)]*)\\)(_*)(-*)|' + NOTE + '|(-)', 'g'); let m;
+      while ((m = re.exec(l.text))) {
+        if (m[0] === '-') { for (const n of notes.slice(from)) n.len += beat; t += beat; continue; } // a dash on its own
+        const chord = m[1] !== undefined, midis = chord ? [...m[1].matchAll(all())].map(x => pitch(x, root)) : [pitch(m.slice(3), root)];
+        const half = chord ? m[2] : m[11], hold = chord ? m[3] : m[12], len = beat * (1 + hold.length) * Math.pow(0.5, half.length);
+        from = notes.length;
+        for (const midi of midis) if (midi !== null) notes.push({ midi, start: t, len });
+        t += len;
       }
+      if (plain) { for (const n of notes.slice(from)) n.len += beat; t += beat; }
     }
     return { notes, skipped };
+  }
+
+  // Changes letters to numbers or numbers to letters. Marks, spacing, titles and lyrics stay as they are.
+  function convert(text, to, root) {
+    const names = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+    return String(text || '').split(/\r?\n/).map(raw => {
+      const l = readLine(raw);
+      if (l.kind !== 'notes') return raw;
+      return l.text.replace(all(), (...m) => {
+        const [whole, num, , letter, , oct, up, down, half, hold] = m, midi = pitch(m, root);
+        if (midi === null || (to === 'letters' ? letter && !oct : num)) return whole;
+        const rel = midi - root, octs = Math.floor(rel / 12), step = mod(rel, 12);
+        // Keep the marks as written unless the octave came as a number (C5)
+        const marks = oct ? '^'.repeat(Math.max(0, octs)) + ','.repeat(Math.max(0, -octs)) : up + down;
+        const at = SCALE.indexOf(step);
+        return (to === 'letters' ? names[mod(midi, 12)] : at >= 0 ? at + 1 : (SCALE.indexOf(step - 1) + 1) + '#') + marks + half + hold;
+      });
+    }).join('\n');
+  }
+  // Does the text use letters, numbers or both?
+  function style(text) {
+    let n = 0, a = 0;
+    for (const raw of String(text || '').split(/\r?\n/)) { const l = readLine(raw); if (l.kind === 'notes') for (const m of l.text.matchAll(all())) { if (m[3]) a++; else if (m[1] !== '0') n++; } }
+    return n && a ? 'both' : n ? 'numbers' : a ? 'letters' : 'none';
+  }
+  // Several songs pasted at once: a line of words at the top, or after a blank line, starts a new one.
+  // It only splits when every part has a title and at least two lines of notes. Returns [{ title, text }].
+  function splitSongs(text) {
+    const lines = String(text || '').split(/\r?\n/), parts = []; let gap = true, cur = null;
+    for (const raw of lines) {
+      const k = readLine(raw).kind;
+      if (k === 'words' && gap) { cur = { title: raw.trim().replace(/[:\s]+$/, ''), lines: [], notes: 0, words: 0 }; parts.push(cur); }
+      else { if (!cur) { cur = { title: '', lines: [], notes: 0, words: 0 }; parts.push(cur); } cur.lines.push(raw); if (k === 'notes') cur.notes++; if (k === 'words') cur.words++; }
+      gap = k === 'blank';
+    }
+    const out = parts.map(p => ({ title: p.title, text: p.lines.join('\n').trim() }));
+    if (parts.length > 1 && parts.every(p => p.title && p.notes > 1 && !p.words)) return out;
+    return [{ title: parts.length && parts[0].title && parts[0].notes ? parts[0].title : '', text: String(text || '').trim() }];
   }
 
   // Moves a whole song up or down so as many notes as possible land on real keys.
@@ -78,5 +138,5 @@ const Mbira = (() => {
     const k = keys.reduce((a, b) => (Math.abs(b.midi - exactMidi) < Math.abs(a.midi - exactMidi) ? b : a));
     return { key: k, cents: Math.round((exactMidi - k.midi) * 100) };
   }
-  return { makeKeys, readNumbers, fitSong, nearestKey };
+  return { makeKeys, readNotes, convert, style, splitSongs, fitSong, nearestKey };
 })();

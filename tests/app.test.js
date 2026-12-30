@@ -267,6 +267,26 @@ test('mbira: typed number notes are saved, and old piano songs show up too', asy
   await page.waitForFunction(() => /Your turn/.test(document.getElementById('msg').textContent), null, { timeout: 15000 });
   await clean(page);
 });
+test('mbira: paste two letter tabs, change them to numbers, save both, then change one', async () => {
+  const page = await open('mbira/index.html');
+  await page.waitForFunction(() => /Ode/.test(document.getElementById('songName').textContent));
+  await page.locator('#songBtn').click(); await page.locator('#writeBtn').click();
+  await page.locator('#wText').fill('Star Song\nC C G G A A G\nF F E E D D C\nRepeat\n\nJoy Song\nE E F G\nG F E D');
+  assert.match(await page.locator('#wManyText').innerText(), /2 songs: Star Song, Joy Song/);
+  await page.locator('#toNum').click();
+  assert.match(await page.locator('#wText').inputValue(), /Star Song\n1 1 5 5 6 6 5\n/);
+  await page.locator('#toLet').click(); assert.match(await page.locator('#wText').inputValue(), /Joy Song\nE E F G\n/);
+  await page.locator('#wSave').click();
+  await page.waitForFunction(() => document.getElementById('songName').textContent === 'Star Song');
+  assert.equal(await page.evaluate(() => fretfallMbira.now.play.notes.length), 28);
+  assert.deepEqual((await songs(page)).map(s => s.title).sort(), ['Joy Song', 'Star Song']);
+  await page.locator('#songBtn').click(); await page.locator('.song', { hasText: 'Joy Song' }).locator('.notes').click();
+  await page.locator('#toNum').click(); await page.locator('#wName').fill('Joy in numbers'); await page.locator('#wSave').click();
+  await page.waitForFunction(() => document.getElementById('songName').textContent === 'Joy in numbers');
+  const list = await songs(page);
+  assert.equal(list.length, 2); assert.equal(list.find(s => s.title === 'Joy in numbers').text, '3 3 4 5\n5 4 3 2');
+  await clean(page);
+});
 test('mbira: notes switch between numbers and letters, and it remembers', async () => {
   const drawn = () => { window.drawn = new Set(); const f = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { if (/^800/.test(this.font)) window.drawn.add(t); return f.call(this, t, ...a); }; };
   const page = await open('mbira/index.html', { init: drawn });
