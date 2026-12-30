@@ -39,6 +39,8 @@ textarea{width:100%;min-height:150px;padding:10px;border-radius:12px;border:1px 
 .song .open{flex:1;min-height:58px;padding:6px 4px;text-align:left;background:none;border-radius:0}
 .song .open b{display:block;font-size:17px;line-height:1.25}.song .open span{display:block;font-size:14px;font-weight:500;color:var(--soft)}
 .song.cur .open b{color:var(--hot)}
+.song .notes{min-height:40px;font-size:14px}
+button:disabled{opacity:.45;cursor:default}
 .song .x{background:none;color:var(--bad);font-size:14px}
 #tuneBox{text-align:center;padding:12px;border-radius:14px;background:var(--bar)}
 #tuneNote{display:block;font-size:56px;line-height:1.1;font-weight:800;font-stretch:115%}

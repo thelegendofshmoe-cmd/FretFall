@@ -48,10 +48,34 @@ test('mbira keys are laid out like a real 17-key kalimba in C', () => {
   assert.equal(M.makeKeys(17, 60).map(k => k.letter + k.num + '.'.repeat(k.dots)).join(' '), 'D2.. B7. G5. E3. C1. A6 F4 D2 C1 E3 G5 B7 D2. F4. A6. C1.. E3..');
 });
 test('number notes read right, and words are skipped', () => {
-  const r = M.readNumbers('Some words\n1 1° 5- (1 3 5)\n4433 0 C5 5_5_', 60, 60);
+  const r = M.readNotes('Some words\n1 1° 5- (1 3 5)\n4433 0 C5 5_5_', 60, 60);
   assert.equal(r.skipped, 1);
   assert.deepEqual(r.notes.map(n => n.midi), [60, 72, 67, 60, 64, 67, 65, 65, 64, 64, 72, 67, 67]);
   assert.deepEqual(r.notes.map(n => n.start), [0, 1, 2, 4, 4, 4, 5, 6, 7, 8, 10, 11, 11.5]);
+});
+const TWINKLE = 'Twinkle\nC C G G A A G\nF F E E D D C\nC^ B C5 b^\nRepeat';
+test('letters and numbers change into each other and back', () => {
+  const num = M.convert(TWINKLE, 'numbers', 60);
+  assert.equal(num, 'Twinkle\n1 1 5 5 6 6 5\n4 4 3 3 2 2 1\n1^ 7 1^ b^\nRepeat'.replace('1^ 7 1^ b^', 'C^ B C5 b^'), 'a line with a stray small letter is left alone');
+  const t = 'C^ B, (C E G)- F#_ D^^ 0';
+  assert.equal(M.convert(t, 'numbers', 60), '1^ 7, (1 3 5)- 4#_ 2^^ 0');
+  assert.equal(M.convert(M.convert(t, 'numbers', 60), 'letters', 60), t);
+  assert.equal(M.convert('C4 C5 B3', 'numbers', 60), '1 1^ 7,');
+  assert.equal(M.convert('1 2 7 1°', 'letters', 55), 'G A F# G°', 'an mbira tuned to G');
+  for (const x of [TWINKLE, t]) assert.deepEqual(M.readNotes(M.convert(x, 'numbers', 60), 90, 60).notes, M.readNotes(x, 90, 60).notes);
+  assert.deepEqual([M.style('C D'), M.style('1 2'), M.style('1 D'), M.style('hello')], ['letters', 'numbers', 'both', 'none']);
+});
+test('tabs with ^ marks, no rhythm and Repeat read right', () => {
+  const r = M.readNotes('C G C^\nd e\nRepeat', 60, 60);
+  assert.deepEqual(r.notes.map(n => n.midi), [60, 67, 72, 62, 64, 60, 67, 72, 62, 64]);
+  assert.deepEqual(r.notes.map(n => n.start), [0, 1, 2, 4, 5, 7, 8, 9, 11, 12]);
+  assert.equal(M.readNotes('C D\nRepeat x3', 60, 60).notes.length, 8);
+  assert.equal(M.readNotes('a bad cab', 60, 60).notes.length, 0);
+});
+test('several titled songs pasted together are split, lyrics are not', () => {
+  assert.deepEqual(M.splitSongs('First One\nC D\nE F\n\nSecond One\nG A\nB C^').map(s => s.title), ['First One', 'Second One']);
+  assert.equal(M.splitSongs('My Song\nC D\nsome words\nE F\n\nmore words\nG A').length, 1);
+  assert.equal(M.splitSongs('My Song\nC D\nE F').at(0).title, 'My Song');
 });
 test('a song in another key is moved to fit the mbira', () => {
   const f = M.fitSong([62, 66, 69, 74].map((midi, i) => ({ midi, start: i, len: 1 })), M.makeKeys(17, 60));

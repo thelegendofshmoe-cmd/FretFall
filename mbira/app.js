@@ -22,8 +22,8 @@
     let mine = [], piano = [];
     try { mine = L.newestFirst(await L.all('mbira')); piano = L.newestFirst(await L.all('piano')); }
     catch (e) { $('songMsg').textContent = 'This browser isn\'t letting FretFall keep songs. Private windows often block it.'; }
-    const of = (u, own) => ({ key: 'u:' + u.id, id: u.id, own, name: u.title, group: own ? 'Your mbira songs' : 'Your piano songs', about: u.ext === 'txt' ? 'Number notes' : 'MIDI file',
-      notes: () => u.ext === 'txt' ? Mbira.readNumbers(new TextDecoder().decode(u.data), u.tempo || 100, prefs.root).notes : tune(parseMidi(u.data).parts) });
+    const of = (u, own) => ({ key: 'u:' + u.id, id: u.id, own, name: u.title, group: own ? 'Your mbira songs' : 'Your piano songs', about: u.ext === 'txt' ? 'Typed notes' : 'MIDI file', file: u,
+      notes: () => u.ext === 'txt' ? Mbira.readNotes(new TextDecoder().decode(u.data), u.tempo || 100, prefs.root).notes : tune(parseMidi(u.data).parts) });
     songs = [...mine.map(u => of(u, true)), ...BUILT_IN.map(b => ({ key: 'b:' + b.id, name: b.name, group: 'Starter songs', about: '', notes: () => builtInToSong(b).parts[0].notes })), ...piano.map(u => of(u, false))];
   }
   function drawSongs() {
@@ -37,6 +37,10 @@
       if (s.about) { const a = document.createElement('span'); a.textContent = s.about; b.append(a); }
       b.addEventListener('click', () => { openSong(s); shut(); });
       row.append(b);
+      if (s.own && s.file.ext === 'txt') {
+        const v = document.createElement('button'); v.type = 'button'; v.className = 'notes'; v.textContent = 'Notes'; v.setAttribute('aria-label', 'See or change the notes of ' + s.name);
+        v.addEventListener('click', () => openWriter(s.file)); row.append(v);
+      }
       if (s.own) {
         const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = 'Remove';
         let sure = false;
@@ -271,7 +275,7 @@
   document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e => { if (e.target === s || e.target.hasAttribute('data-close')) shut(); }));
   $('songBtn').addEventListener('click', () => { $('songMsg').textContent = ''; drawSongs(); open('songSheet'); });
   $('moreBtn').addEventListener('click', () => open('moreSheet'));
-  $('writeBtn').addEventListener('click', () => open('writeSheet'));
+  $('writeBtn').addEventListener('click', () => { if (editing) { wText.value = ''; $('wName').value = ''; } openWriter(null); });
   $('fileBtn').addEventListener('click', () => $('file').click());
   async function show(id) { await loadSongs(); const s = songs.find(q => q.id === id); if (s) openSong(s); }
   $('file').addEventListener('change', async e => {
@@ -283,18 +287,51 @@
     if (id) await show(id);
     if (bad.length) { drawSongs(); $('songMsg').textContent = 'Couldn\'t open: ' + bad.join(', ') + '. This side reads MIDI files (.mid).'; } else if (id) shut();
   });
-  function read() {
-    const r = Mbira.readNumbers($('wText').value, Number($('wBpm').value) || 100, prefs.root);
-    $('wMsg').textContent = !r.notes.length ? 'No notes found yet. Try something like 1 1 5 5 6 6 5-' : r.skipped ? 'Skipped ' + r.skipped + ' line' + (r.skipped === 1 ? '' : 's') + ' of words.' : '';
+  // ---------- typing, pasting and converting notes ----------
+  let editing = null, named = false; // the saved song being changed; whether the name was typed by hand
+  const wText = $('wText'), bpm = () => Math.max(30, Math.min(240, Number($('wBpm').value) || 120));
+  function openWriter(u) {
+    editing = u || null; named = !!u;
+    $('writeH').textContent = u ? 'Change this song' : 'Type or paste notes';
+    if (u) { wText.value = new TextDecoder().decode(u.data); $('wName').value = u.title; $('wBpm').value = u.tempo || 120; }
+    else if (!wText.value) $('wName').value = '';
+    looked(); $('wMsg').textContent = ''; open('writeSheet');
+  }
+  const parts = () => (editing ? [{ title: '', text: wText.value }] : Mbira.splitSongs(wText.value));
+  function looked() {
+    const p = parts(), st = Mbira.style(wText.value), many = p.length > 1;
+    $('toNum').disabled = st === 'none' || st === 'numbers'; $('toLet').disabled = st === 'none' || st === 'letters';
+    $('wManyWrap').hidden = !many;
+    if (many) $('wManyText').textContent = 'Save as ' + p.length + ' songs: ' + p.map(x => x.title).join(', ');
+    $('wNameWrap').hidden = many && $('wMany').checked;
+    if (!named) $('wName').value = p[0].title;
+    $('wSave').textContent = editing ? 'Save changes' : many && $('wMany').checked ? 'Save ' + p.length + ' songs' : 'Save song';
+  }
+  wText.addEventListener('input', looked); $('wMany').addEventListener('change', looked);
+  $('wName').addEventListener('input', () => { named = !!$('wName').value; });
+  for (const [id, to] of [['toNum', 'numbers'], ['toLet', 'letters']]) $(id).addEventListener('click', () => { wText.value = Mbira.convert(wText.value, to, prefs.root); looked(); $('wMsg').textContent = ''; });
+  $('wCopy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(wText.value); } catch (e) { wText.select(); try { document.execCommand('copy'); } catch (x) { /* it's selected, so it can be copied by hand */ } }
+    $('wCopy').textContent = 'Copied'; setTimeout(() => { $('wCopy').textContent = 'Copy'; }, 1500);
+  });
+  function read(text) {
+    const r = Mbira.readNotes(text, bpm(), prefs.root);
+    $('wMsg').textContent = r.notes.length ? '' : 'No notes found yet. Try something like C C G G A A G or 1 1 5 5 6 6 5';
     return r.notes;
   }
-  $('wTry').addEventListener('click', () => { S.wake(); for (const n of Mbira.fitSong(read(), keys).notes.slice(0, 40)) S.mbira(n.midi, n.start + 0.05); });
+  $('wTry').addEventListener('click', () => { S.wake(); for (const n of Mbira.fitSong(read(parts()[0].text), keys).notes.slice(0, 40)) S.mbira(n.midi, n.start + 0.05); });
   $('wSave').addEventListener('click', async () => {
-    if (!read().length) return;
-    const title = $('wName').value.trim() || 'My song';
+    if (!read(wText.value).length) return;
+    const enc = t => new TextEncoder().encode(t).buffer;
     try {
-      const r = await L.add({ instrument: 'mbira', title, tempo: Number($('wBpm').value) || 100, ext: 'txt', fileName: L.safeName(title) + '.txt', data: new TextEncoder().encode($('wText').value) });
-      $('wText').value = ''; $('wName').value = ''; await show(r.song.id); shut();
+      let id = null;
+      if (editing) id = (await L.update(editing.id, { title: $('wName').value.trim() || editing.title, tempo: bpm(), data: enc(wText.value) })).id;
+      else {
+        const p = parts(), many = p.length > 1 && $('wMany').checked;
+        for (const x of many ? p.slice().reverse() : [{ title: $('wName').value.trim() || 'My song', text: wText.value.trim() }]) id = (await L.add({ instrument: 'mbira', title: x.title, tempo: bpm(), ext: 'txt', fileName: L.safeName(x.title) + '.txt', data: enc(x.text) })).song.id;
+      }
+      wText.value = ''; $('wName').value = ''; editing = null; named = false;
+      await show(id); shut();
     } catch (x) { $('wMsg').textContent = 'That song couldn\'t be saved. This device may be out of room.'; }
   });
 

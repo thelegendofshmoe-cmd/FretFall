@@ -70,6 +70,16 @@
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     return { song, added: true };
   }
+  // Changes a song this device added: { title, tempo, data }
+  async function update(id, x) {
+    const s = await get(id);
+    if (!s) throw new Error('That song is gone.');
+    if (x.title) s.title = clip(x.title, 200);
+    if (x.tempo) s.tempo = Number(x.tempo) || s.tempo;
+    if (x.data) { s.data = x.data instanceof ArrayBuffer ? x.data : new Uint8Array(x.data).slice().buffer; s.size = s.data.byteLength; s.hash = await fingerprint(s.data); }
+    await run('readwrite', q => q.put(s));
+    return s;
+  }
   const remove = id => run('readwrite', s => s.delete(id));
 
   // When each song was last opened. Kept per device.
@@ -141,5 +151,5 @@
     return b.count;
   }
 
-  window.FFLibrary = { all, get, add, remove, markOpened, newestFirst, saveBackup, makeBackup, openBackup, download, sniffExt, fromBase64, safeName, extOf, stemOf };
+  window.FFLibrary = { all, get, add, update, remove, markOpened, newestFirst, saveBackup, makeBackup, openBackup, download, sniffExt, fromBase64, safeName, extOf, stemOf };
 })();
