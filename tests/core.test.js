@@ -66,6 +66,17 @@ test('One hand: every starter fits on 8 big keys or fewer, with a real finger fo
   assert.deepEqual([ode.low, ode.high], [60, 67]);
   assert.deepEqual(ode.notes.slice(0, 8).map(n => n.finger), [3, 3, 4, 5, 5, 4, 3, 2]);
 });
+const D = vm.runInThisContext('(function(){' + read('drums/core.js') + ';return Drums;})()');
+test('drum tabs read right, and every starter beat fills its bars', () => {
+  const r = D.readTab('Intro\nHH|x-x-x-x-|\nSD|--o---o-|\nBD|o---o---|\n\nBD|o-o-|', 60);
+  assert.equal(r.bars, 2); assert.equal(r.skipped, 1); assert.equal(r.length, 8);
+  assert.deepEqual(r.hits.filter(h => h.pad === 'kick').map(h => h.start), [0, 2, 4, 6]);
+  for (const b of D.BEATS) { const t = D.readTab(b.tab, b.bpm); assert.equal(t.skipped, 0, b.id); assert.ok(t.hits.length > 5); const w = b.tab.split('\n').map(l => l.length); assert.ok(w.every(n => n === w[0]), b.id + ' lines match'); }
+});
+test('drums in a MIDI file are found', () => {
+  const s = P.parseMidi(P.writeMidi([36, 42, 38].flatMap((m, i) => [{ t: i * 250, type: 'on', ch: 9, midi: m, vel: 90 }, { t: i * 250 + 60, type: 'off', ch: 9, midi: m, vel: 0 }]), 'D'), true);
+  assert.deepEqual(D.fromMidi(s.hits).hits.map(h => h.pad), ['kick', 'hat', 'snare']);
+});
 test('every file the app lists for offline use exists', () => {
   const list = read('sw.js').match(/const FILES = \[([\s\S]*?)\];/)[1].match(/'([^']+)'/g).map(s => s.slice(1, -1));
   for (const f of list) assert.ok(fs.existsSync(path.join(__dirname, '..', f)), f + ' is missing');
