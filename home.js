@@ -76,6 +76,23 @@
       : 'Added ' + r.added + ' song' + (r.added === 1 ? '' : 's') + '.' + (r.had ? ' ' + r.had + ' already here.' : '') + (r.bad ? ' ' + r.bad + ' couldn\'t be read.' : '');
     refresh();
   });
+  // Songs saved by Tab Buddy and Keyfall in this same browser
+  const plural = (n, w) => n + ' ' + w + ' song' + (n === 1 ? '' : 's');
+  async function lookForOld() {
+    let n = 0; try { n = await window.FFOldSongs.count(); } catch (e) { /* nothing to bring */ }
+    let done = false; try { done = Number(localStorage.getItem('fretfall.oldSongs')) >= n; } catch (e) { /* storage may be off */ }
+    $('old').hidden = !n || done;
+    $('oldText').textContent = 'Found ' + n + ' song' + (n === 1 ? '' : 's') + ' saved in Tab Buddy and Keyfall on this device. They\'ll be copied. The old apps keep theirs.';
+  }
+  $('btnOld').addEventListener('click', async () => {
+    $('btnOld').disabled = true; $('msg').textContent = 'Copying…';
+    const n = await window.FFOldSongs.count(), r = await window.FFOldSongs.bringIn();
+    $('msg').textContent = 'Brought in ' + plural(r.guitar, 'guitar') + ' and ' + plural(r.piano, 'piano') + '.' + (r.had ? ' ' + r.had + ' already here.' : '') + (r.bad ? ' ' + r.bad + ' couldn\'t be read.' : '');
+    if (!r.bad) try { localStorage.setItem('fretfall.oldSongs', n); } catch (e) { /* storage may be off */ }
+    $('btnOld').disabled = false; await lookForOld(); refresh();
+  });
+  lookForOld();
+
   window.FFApp.onInstallable(ok => { $('btnInstall').hidden = !ok; });
   $('btnInstall').addEventListener('click', () => window.FFApp.install());
   if (!window.FFApp.hasUsbKeys) {

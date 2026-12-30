@@ -141,5 +141,5 @@
     return b.count;
   }
 
-  window.FFLibrary = { all, get, add, remove, markOpened, newestFirst, saveBackup, makeBackup, openBackup, download, safeName, extOf, stemOf };
+  window.FFLibrary = { all, get, add, remove, markOpened, newestFirst, saveBackup, makeBackup, openBackup, download, sniffExt, fromBase64, safeName, extOf, stemOf };
 })();

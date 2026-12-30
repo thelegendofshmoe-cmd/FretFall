@@ -5,7 +5,7 @@
 const CACHE = 'fretfall-v1';
 const FILES = [
   './', 'index.html', 'home.css', 'home.js', 'manifest.webmanifest',
-  'shared/theme.css', 'shared/app.js', 'shared/library.js', 'shared/mic.js',
+  'shared/theme.css', 'shared/app.js', 'shared/library.js', 'shared/mic.js', 'shared/old-songs.js',
   'guitar/index.html', 'guitar/guitar.css', 'guitar/app.js', 'guitar/tabcore.js', 'guitar/songs.js',
   'piano/index.html', 'piano/piano.css', 'piano/core.js', 'piano/app.js',
   'piano/game.html', 'piano/game.css', 'piano/game-core.js', 'piano/game.js',

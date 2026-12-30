@@ -46,6 +46,7 @@ const songs = page => page.evaluate(async () => (await FFLibrary.all()).map(s =>
 
 test('home shows every instrument, and the unfinished ones say so', async () => {
   const page = await open('');
+  await page.waitForSelector('.string');
   assert.deepEqual(await page.locator('.string b').allTextContents(), ['Guitar', 'Piano', 'Mbira', 'Drums', 'Bass guitar']);
   await page.getByRole('button', { name: /Bass/ }).click();
   assert.match(await page.locator('#soon').innerText(), /Coming soon: Bass guitar/);
@@ -316,6 +317,28 @@ test('backups move songs over, including old Tab Buddy backups', async () => {
   await clean(p2); await clean(page);
 });
 
+test('old songs come over from Tab Buddy and Keyfall, and the old copies stay', async () => {
+  const page = await open('/blank');
+  await page.evaluate(async XML => {
+    localStorage.setItem('keyfall.songs.v1', JSON.stringify([{ id: 'mj5abc', name: 'Old tune', b64: btoa('MThd-pretend') }]));
+    const d = await new Promise(ok => { const r = indexedDB.open('tabbuddy', 1); r.onupgradeneeded = () => { const s = r.result.createObjectStore('songs', { keyPath: 'id' }); s.put({ id: 'a', name: 'Riff', kind: 'tex', data: '0.1', added: 5 }); s.put({ id: 'b', name: 'File', kind: 'file', data: new TextEncoder().encode(XML).buffer, added: 6 }); }; r.onsuccess = () => ok(r.result); });
+    d.close();
+  }, XML);
+  await page.goto(base + '/FretFall/');
+  await page.waitForSelector('#old:not([hidden])');
+  assert.match(await page.locator('#oldText').innerText(), /Found 3 songs/);
+  await page.locator('#btnOld').click();
+  await page.waitForFunction(() => /Brought in 2 guitar songs and 1 piano song\./.test(document.getElementById('msg').textContent));
+  assert.deepEqual((await songs(page)).map(s => s.instrument + ' ' + s.fileName).sort(), ['guitar File.xml', 'guitar Riff.tex', 'piano Old tune.mid']);
+  await page.waitForSelector('#old', { state: 'hidden' });
+  assert.equal(await page.evaluate(() => FFOldSongs.count()), 3, 'the old copies are still there');
+  await clean(page);
+  const fresh = await open('');
+  await fresh.waitForTimeout(500);
+  assert.ok(await fresh.locator('#old').isHidden());
+  assert.ok(!(await fresh.evaluate(async () => (await indexedDB.databases()).map(d => d.name))).includes('tabbuddy'), 'looking doesn\'t create an empty Tab Buddy database');
+  await clean(fresh);
+});
 test('the old apps\' songs, settings and offline files are left alone', async () => {
   const page = await open('/blank');
   await page.evaluate(async () => {
