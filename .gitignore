@@ -1,0 +1,15 @@
+node_modules/
+test-results/
+# Never put real songs in this public repo
+songs/
+*.gp
+*.gp[3-7]
+*.gpx
+*.mid
+*.midi
+*.mxl
+# Never put private keys here
+*service-account*.json
+*.key
+*.pem
+.env*

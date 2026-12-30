@@ -1,0 +1,30 @@
+/* The instrument list is drawn like strings on a neck: each line is a little thicker than the one above. */
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:28px 20px calc(32px + env(safe-area-inset-bottom))}
+h1{font-size:clamp(48px,15vw,84px);line-height:.95;font-weight:800;font-stretch:122%;letter-spacing:-.02em;margin:0}
+header p{margin:10px 0 0;color:var(--soft);font-size:18px}
+#strings{margin:22px 0 8px}
+.string{display:flex;align-items:center;gap:14px;width:100%;min-height:84px;padding:14px 4px;color:var(--ink);text-decoration:none;text-align:left;position:relative}
+.string::after{content:"";position:absolute;left:-20px;right:-20px;bottom:0;height:var(--gauge);background:var(--string,#b98a5e)}
+.string b{display:block;font-size:28px;line-height:1.1;font-weight:800;font-stretch:112%}
+.string span{display:block;color:var(--soft);font-size:15px;margin-top:4px}
+.string .t{flex:1}
+.string .go{flex:none;width:44px;height:44px;border-radius:50%;background:var(--hot);display:grid;place-items:center}
+.string .go svg{width:20px;height:20px;fill:#fff}
+.string.soon b{color:var(--soft)}
+.string .tag{flex:none;font-size:14px;font-weight:700;color:var(--soft)}
+@media (hover:hover){.string:hover{background:var(--bar)}}
+section{margin-top:28px}
+h2{font-size:22px;font-weight:800;font-stretch:110%;margin:0 0 4px}
+.note{color:var(--soft);margin:4px 0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btns button,dialog button{min-height:48px;padding:0 16px;border-radius:12px;font-weight:700;background:var(--btn)}
+.btns .hot,dialog .hot{background:var(--hot);color:var(--hot-ink);font-weight:800}
+#msg{min-height:1.5em;font-weight:700;margin:12px 0 0}
+dialog{width:min(440px,calc(100vw - 32px));border:1px solid var(--line);border-radius:20px;background:var(--bg);color:var(--ink);padding:22px}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog h3{font-size:16px;margin:16px 0 4px}
+dialog ul{margin:0 0 18px;padding-left:20px}
+/* iPads before 15.4 don't know <dialog>; home.js opens it as a plain box there */
+dialog:not([open]){display:none}
+dialog.plain{position:fixed;top:12vh;left:0;right:0;margin:0 auto;z-index:10;box-shadow:0 0 0 100vmax rgba(0,0,0,.55)}

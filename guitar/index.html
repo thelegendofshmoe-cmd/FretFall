@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Guitar · FretFall</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1b1211">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" type="image/png" href="../icons/favicon.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FretFall">
+<link rel="stylesheet" href="../shared/theme.css">
+<link rel="stylesheet" href="guitar.css">
+</head>
+<body>
+<header>
+  <a class="home" href="../index.html" aria-label="Back to all instruments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9"/></svg></a>
+  <div id="songTitle">Loading…</div>
+  <button class="tb" id="btnSongs" type="button">Songs</button>
+  <button class="tb" id="btnTuner" type="button">Tuner</button>
+  <button class="tb" id="btnMore" type="button" aria-label="Settings">⋯</button>
+</header>
+
+<main>
+  <div id="viewport"><div id="waitPad"></div><div id="at"></div><div id="marks"></div></div>
+  <div id="status">
+    <div>
+      <h1>Guitar</h1>
+      <p id="statusText">Getting the tab engine ready…</p>
+      <div class="meter"><i id="statusBar"></i></div>
+    </div>
+  </div>
+  <div id="wait" role="status" aria-live="polite">
+    <div class="row">
+      <div class="ask">
+        <div class="lbl" id="waitLbl">Play this</div>
+        <div id="waitNote">–</div>
+        <div id="waitWhere"></div>
+      </div>
+      <div id="heard"><b id="heardNote">–</b><span id="heardSay">listening</span></div>
+    </div>
+    <div class="row2">
+      <span id="waitCount">0 of 0</span>
+      <span id="waitStreak"></span>
+      <span class="sp"></span>
+      <button class="mini" id="waitHear" type="button">Hear it</button>
+      <button class="mini" id="waitBack" type="button">Back</button>
+      <button class="mini" id="waitSkip" type="button">Skip</button>
+    </div>
+  </div>
+</main>
+
+<button id="micFab" type="button" aria-pressed="false" aria-label="Start listening"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12z"/></svg><span id="micFabText">Listen</span></button>
+
+<div id="dock">
+  <div class="r1">
+    <button id="play" type="button" aria-label="Play"><svg viewBox="0 0 24 24" id="playIcon"><path d="M7 4.5v15l13-7.5z"/></svg></button>
+    <button class="db" id="btnRestart" type="button">Restart<small>to the start</small></button>
+    <button class="db" id="btnLoop" type="button" aria-pressed="false">Loop<small id="loopSmall">a section</small></button>
+    <button class="db" id="btnWait" type="button" aria-pressed="false">Listen<small id="waitSmall">waits for you</small></button>
+  </div>
+  <div class="r2">
+    <button class="step" id="slower" type="button" aria-label="Slower">−</button>
+    <input type="range" id="speed" min="25" max="150" step="5" value="100" aria-label="Speed">
+    <button class="step" id="faster" type="button" aria-label="Faster">+</button>
+    <div id="speedVal">100%<small>speed</small></div>
+  </div>
+  <div class="r2">
+    <button class="chip" id="chipCount" type="button" aria-pressed="false">Count-in</button>
+    <button class="chip" id="chipClick" type="button" aria-pressed="false">Click</button>
+    <button class="chip" id="chipNotes" type="button" aria-pressed="false">Show notes</button>
+    <button class="chip" id="chipBacking" type="button" aria-pressed="true" hidden>Band</button>
+  </div>
+</div>
+
+<!-- Song library -->
+<div class="sheet" id="sheetSongs" role="dialog" aria-modal="true" aria-labelledby="songsH">
+  <div class="panel">
+    <div class="ph"><h2 id="songsH">Songs</h2><button class="tb" data-close type="button">Close</button></div>
+    <div class="stats"><div><b id="statToday">0</b><span>minutes today</span></div><div><b id="statWeek">0</b><span>minutes this week</span></div><div><b id="statStreak">0</b><span>days in a row</span></div></div>
+    <h3>Add a song</h3>
+    <div class="btnrow">
+      <button class="big" id="btnOpenFile" type="button">Open a tab file</button>
+      <button class="big alt" id="btnPaste" type="button">Paste a text tab</button>
+    </div>
+    <input type="file" id="file" accept=".gp,.gp3,.gp4,.gp5,.gpx,.gp7,.xml,.musicxml,.mxl,.txt,.tab,.tex,.cap,.json" multiple hidden>
+    <input type="file" id="backupFile" accept=".json,application/json" hidden>
+    <p class="muted">Opens Guitar Pro (.gp, .gp3, .gp4, .gp5, .gpx), MusicXML and text tabs. You can pick several files at once. They stay in this list on this device.</p>
+    <div id="msg"></div>
+    <div id="mineWrap" hidden><h3>Your songs</h3><div class="list" id="mine"></div></div>
+    <h3>Move your songs to another device</h3>
+    <p class="muted">Save backup puts all your added songs, for every instrument, in one file. Open that file with Open backup on the other device. Tab Buddy backups work here too.</p>
+    <div class="btnrow">
+      <button class="big alt" id="btnSaveBackup" type="button">Save backup</button>
+      <button class="big alt" id="btnOpenBackup" type="button">Open backup</button>
+    </div>
+    <div id="starter"></div>
+    <h3>Where to get tabs</h3>
+    <p class="muted">FretFall plays files you have the right to use. Good places to get them:</p>
+    <ul class="muted">
+      <li><a href="https://www.ultimate-guitar.com/" target="_blank" rel="noopener">Ultimate Guitar</a> licenses most of its tabs from music publishers. Download a song's Guitar Pro tab where the site offers one, or copy a text tab into Paste a text tab.</li>
+      <li>Tabs you write yourself in <a href="https://github.com/helge17/tuxguitar" target="_blank" rel="noopener">TuxGuitar</a> (free) or MuseScore can be saved as .gp5 or MusicXML and opened here.</li>
+      <li>Text tabs don't hold rhythm, so FretFall guesses it from the spacing. Listen once and set the tempo to taste.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- Paste a text tab -->
+<div class="sheet" id="sheetPaste" role="dialog" aria-modal="true" aria-labelledby="pasteH">
+  <div class="panel">
+    <div class="ph"><h2 id="pasteH">Paste a text tab</h2><button class="tb" data-close type="button">Close</button></div>
+    <p class="muted">Each string on its own line, like <code>e|--0--3--|</code>. Bar lines help FretFall guess the rhythm.</p>
+    <div class="field">
+      <label>Song name<input id="pasteTitle" type="text" placeholder="My riff" autocomplete="off"></label>
+      <label style="flex:.5">Tempo (bpm)<input id="pasteTempo" type="number" min="30" max="300" value="90" inputmode="numeric"></label>
+    </div>
+    <textarea id="pasteText" spellcheck="false" placeholder="e|-----0-----|&#10;B|---1---1---|&#10;G|-2-------2-|&#10;D|-----------|&#10;A|-----------|&#10;E|-----------|"></textarea>
+    <div id="pasteMsg" class="muted"></div>
+    <div class="btnrow" style="margin-top:8px"><button class="big" id="pasteGo" type="button">Load this tab</button></div>
+  </div>
+</div>
+
+<!-- Tuner -->
+<div class="sheet" id="sheetTuner" role="dialog" aria-modal="true" aria-labelledby="tunerH">
+  <div class="panel">
+    <div class="ph"><h2 id="tunerH">Tuner</h2><button class="tb" data-close type="button">Close</button></div>
+    <div class="field"><label>Tuning<select id="tuning"></select></label></div>
+    <div id="tunerNote">–</div>
+    <div id="tunerHz">Tap Start and pluck a string</div>
+    <div class="gauge"><i id="needle"></i></div>
+    <div class="gscale"><span>flat</span><span>in tune</span><span>sharp</span></div>
+    <div id="tunerSay"></div>
+    <div class="strings" id="strings"></div>
+    <p class="muted">Tap a string to hear its note. Tune each one until the bar sits in the green.</p>
+    <div class="btnrow"><button class="big" id="tunerGo" type="button">Start listening</button></div>
+    <p id="tunerMsg" class="muted"></p>
+  </div>
+</div>
+
+<!-- Settings -->
+<div class="sheet" id="sheetMore" role="dialog" aria-modal="true" aria-labelledby="moreH">
+  <div class="panel">
+    <div class="ph"><h2 id="moreH">Settings</h2><button class="tb" data-close type="button">Close</button></div>
+    <div class="field" id="trackField" hidden><label>Part to show<select id="track"></select></label></div>
+    <div id="installWrap" hidden>
+      <h3>Install as an app</h3>
+      <p class="muted">Puts FretFall on your home screen with its own icon, full screen with no browser bars.</p>
+      <div class="btnrow"><button class="big" id="btnInstall" type="button">Install FretFall</button></div>
+    </div>
+    <h3>Listen with</h3>
+    <div class="field"><label>Mic or input<select id="micPick"></select></label></div>
+    <p class="muted">Plugged in with a USB audio adapter? Start listening once, then pick it here.</p>
+    <h3>Tab size</h3>
+    <div class="r2"><button class="step" id="zoomOut" type="button" aria-label="Smaller">−</button><input type="range" id="zoom" min="70" max="180" step="10" value="110" aria-label="Tab size"><button class="step" id="zoomIn" type="button" aria-label="Bigger">+</button><div id="zoomVal" style="width:4em;text-align:center">110%</div></div>
+    <h3>Listen mode</h3>
+    <label class="toggle"><input type="checkbox" id="forgiving" checked> Accept the right note in any octave</label>
+    <p class="muted">Leave this on while you get back into it. Turn it off to make sure you play the exact string and fret position's pitch.</p>
+    <label class="toggle"><input type="checkbox" id="waitPlay"> Play each note for me after I get it right</label>
+    <label class="toggle"><input type="checkbox" id="keepAwake" checked> Keep the screen on while practicing</label>
+    <h3>Turn a phone sideways</h3>
+    <p class="muted">Sideways, FretFall shows only the tab, the note to play and one Listen button, so the most tab fits on screen.</p>
+    <h3>About listen mode</h3>
+    <p class="muted">The mic hears one note at a time. For a chord, any of its notes counts. A quiet room and a guitar close to the device work best.</p>
+  </div>
+</div>
+
+<script src="../shared/app.js"></script>
+<script src="../shared/library.js"></script>
+<script src="../shared/mic.js"></script>
+<script src="songs.js"></script>
+<script src="tabcore.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

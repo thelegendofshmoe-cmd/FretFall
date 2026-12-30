@@ -1,0 +1,7 @@
+{
+  "name": "fretfall",
+  "private": true,
+  "description": "Only used for running the tests. The app itself needs no install.",
+  "scripts": { "test": "node --test --test-concurrency=1 tests/core.test.js tests/app.test.js" },
+  "devDependencies": { "playwright": "1.63.0" }
+}
