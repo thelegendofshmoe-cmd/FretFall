@@ -5,7 +5,7 @@ Practice guitar and piano with any song, on a phone, tablet or computer. More in
 **Open the app:** https://thelegendofshmoe-cmd.github.io/FretFall/ (in Chrome, tap **Install app** to put it on your home screen)
 
 - **Guitar:** scrolling tabs with sound, slow-down and looping. Listen mode waits for you to play each note. Includes a tuner. Opens Guitar Pro, MusicXML and text tabs.
-- **Piano:** falling notes that wait for the right key. Play with a USB keyboard, the mic, or by tapping. Opens MIDI files and records from the keyboard.
+- **Piano:** falling notes that wait for the right key. Play with a USB keyboard, the mic, or by tapping. Opens MIDI files and records from the keyboard. The **Game** button turns any piano song into a tile-tapping game.
 
 Every device gets every instrument. iPad and iPhone browsers can't connect USB keyboards, so there it's the mic or tapping.
 
