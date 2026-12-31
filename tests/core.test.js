@@ -101,6 +101,26 @@ test('drums in a MIDI file are found', () => {
   const s = P.parseMidi(P.writeMidi([36, 42, 38].flatMap((m, i) => [{ t: i * 250, type: 'on', ch: 9, midi: m, vel: 90 }, { t: i * 250 + 60, type: 'off', ch: 9, midi: m, vel: 0 }]), 'D'), true);
   assert.deepEqual(D.fromMidi(s.hits).hits.map(h => h.pad), ['kick', 'hat', 'snare']);
 });
+const E = vm.runInThisContext('(function(){' + read('ear/core.js') + ';return Ear;})()');
+test('ear test: every question can be played on the instrument it is for', () => {
+  const piano = Array.from({ length: 17 }, (_, i) => 60 + i), mbira = M.makeKeys(17, 60).map(k => k.midi).sort((a, b) => a - b);
+  for (const have of [piano, mbira]) for (const mode of ['key', 'chord']) for (const level of [0, 1, 2]) {
+    const q = E.questions(mode, level, have, 60);
+    assert.ok(q.length >= 3); assert.ok(q.every(x => x.midis.length === (mode === 'key' ? 1 : 3) && x.midis.every(m => have.includes(m)) && !/undefined/.test(x.name)));
+  }
+  assert.deepEqual(E.questions('chord', 1, mbira, 60).map(q => q.name), ['C major', 'D minor', 'E minor', 'F major', 'G major', 'A minor']);
+  assert.ok(E.questions('chord', 2, mbira, 55).every(q => q.midis.every(m => mbira.includes(m))), 'keys it does not have are never asked');
+  const list = E.questions('key', 0, piano, 60); let last = null;
+  for (let i = 0; i < 50; i++) { const n = E.next(list, last); assert.notEqual(n, last); last = n; }
+});
+test('ear test: answers are checked right', () => {
+  const q = { midis: [60, 64, 67], name: 'C major' }, f = new Set();
+  assert.deepEqual(E.check(q, f, 72, false).result, 'wrong', 'tapping the wrong octave is wrong');
+  assert.deepEqual([E.check(q, f, 72, true).result, E.check(q, f, 60, true).result, E.check(q, f, 52, true).result, E.check(q, f, 67, true).result], ['right', 'again', 'right', 'done']);
+  const one = { midis: [64] };
+  assert.equal(E.check(one, new Set(), 60, false).hint, 'higher'); assert.equal(E.check(one, new Set(), 67, false).hint, 'lower');
+  assert.equal(E.check(one, new Set(), 50, true).hint, 'higher', 'the hint fits the octave being played');
+});
 test('every file the app lists for offline use exists', () => {
   const list = read('sw.js').match(/const FILES = \[([\s\S]*?)\];/)[1].match(/'([^']+)'/g).map(s => s.slice(1, -1));
   for (const f of list) assert.ok(fs.existsSync(path.join(__dirname, '..', f)), f + ' is missing');
