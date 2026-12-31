@@ -334,6 +334,48 @@ test('drums: missing counts, waiting waits, and pasted tabs are kept', async () 
   await clean(page);
 });
 
+const PLAY = () => { window.tapEar = m => document.querySelector('#keys [data-m="' + m + '"]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); };
+test('ear test: ten keys, with hints, help and a score', async () => {
+  const page = await open('', { init: PLAY });
+  await page.locator('#ear').click();
+  await page.locator('#start').click();
+  const want = () => page.evaluate(() => fretfallEar.now.T.q.midis);
+  const [m] = await want(), bad = m === 60 ? 67 : 60;
+  await page.evaluate(x => tapEar(x), bad);
+  assert.equal(await page.locator('#big').innerText(), bad < m ? 'Go higher' : 'Go lower');
+  await page.evaluate(x => tapEar(x), m); // right on the second try still counts
+  await page.waitForFunction(() => fretfallEar.now.T.n === 1 && !fretfallEar.now.T.busy);
+  await page.locator('#skip').click(); // asking for help doesn't
+  assert.match(await page.locator('#small').innerText(), /Play the lit key/);
+  for (let n = 1; n < 10; n++) { await page.waitForFunction(k => fretfallEar.now.T && fretfallEar.now.T.n === k && !fretfallEar.now.T.busy, n); const [x] = await want(); await page.evaluate(y => tapEar(y), x); }
+  await page.waitForSelector('#setup:not([hidden])');
+  assert.match(await page.locator('#about').innerText(), /9 out of 10\. Your new best!/);
+  await clean(page);
+});
+test('ear test: a chord on the mbira, and by USB in another octave', async () => {
+  const page = await open('ear/index.html', { init: '(' + PLAY + ')();(' + FAKE_MIDI + ')()' });
+  await page.locator('[data-v=chord]').click(); await page.locator('[data-v=mbira]').click(); await page.locator('[data-k=level][data-v="1"]').click();
+  await page.locator('#start').click();
+  let q = await page.evaluate(() => fretfallEar.now.T.q.midis);
+  for (const m of q) await page.evaluate(x => tapEar(x), m);
+  assert.match(await page.locator('#big').innerText(), /(major|minor)!/);
+  await page.waitForFunction(() => fretfallEar.now.T.n === 1 && !fretfallEar.now.T.busy);
+  await page.locator('#usb').click(); q = await page.evaluate(() => fretfallEar.now.T.q.midis);
+  for (const m of q) await page.evaluate(x => { press(x - 12); press(x - 12, 0); }, m);
+  assert.equal(await page.evaluate(() => fretfallEar.now.T.results.filter(Boolean).length), 2);
+  await clean(page);
+});
+test('ear test: the mic answers, but never hears FretFall\'s own sound', async () => {
+  const page = await open('ear/index.html');
+  await page.locator('#mic').click(); await page.waitForFunction(() => document.getElementById('mic').getAttribute('aria-pressed') === 'true');
+  await page.evaluate(() => { fretfallEar.now.list.splice(0, 99, { midis: [64], name: 'E' }); });
+  await page.locator('#start').click();
+  await page.waitForTimeout(1200);
+  assert.equal(await page.evaluate(() => fretfallEar.now.T.n), 0, 'quiet while the question plays');
+  await page.waitForFunction(() => fretfallEar.now.T.n >= 1, null, { timeout: 10000 }); // the test mic plays E
+  assert.equal(await page.evaluate(() => fretfallEar.now.T.results[0]), true);
+  await clean(page);
+});
 test('backups move songs over, including old Tab Buddy backups', async () => {
   const page = await open('');
   const old = { app: 'Tab Buddy', format: 1, songs: [{ id: 'a', name: 'Old one', kind: 'tex', data: '\\title "Old one"\n.\n0.1' }, { id: 'b', name: 'Old file', kind: 'file', data: Buffer.from(XML).toString('base64') }] };

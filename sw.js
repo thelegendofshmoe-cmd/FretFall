@@ -9,7 +9,7 @@ const FILES = [
   'guitar/index.html', 'guitar/guitar.css', 'guitar/app.js', 'guitar/tabcore.js', 'guitar/songs.js',
   'piano/index.html', 'piano/piano.css', 'piano/core.js', 'piano/app.js',
   'piano/game.html', 'piano/game.css', 'piano/game-core.js', 'piano/game.js',
-  'shared/side.css', 'drums/index.html', 'drums/core.js', 'drums/app.js', 'mbira/index.html', 'mbira/core.js', 'mbira/app.js', 'shared/sound.js',
+  'shared/side.css', 'ear/index.html', 'ear/ear.css', 'ear/core.js', 'ear/app.js', 'drums/index.html', 'drums/core.js', 'drums/app.js', 'mbira/index.html', 'mbira/core.js', 'mbira/app.js', 'shared/sound.js',
   'vendor/alphatab/alphaTab.min.js', 'vendor/alphatab/font/Bravura.woff2', 'vendor/sonivox/sonivox.sf3', 'vendor/archivo/archivo.woff2',
   'icons/favicon.png', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'
 ];

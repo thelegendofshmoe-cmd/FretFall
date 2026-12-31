@@ -10,6 +10,7 @@ Practice guitar, piano, mbira and drums with any song, on a phone, tablet or com
 - **Mbira:** a 17-key kalimba on screen, or your own through the mic. Paste songs as letters (C C G G) or numbers (1 1 5 5), change one into the other, or load MIDI files. Includes a tuner.
 
 - **Drums:** falling beats onto big pads, with a click. Tap, or plug in a USB kit. Paste drum tabs or load MIDI files.
+- **Ear test:** hear a key or a chord, then find it by tapping, USB or mic. Three levels.
 
 Every device gets every instrument. iPad and iPhone browsers can't connect USB keyboards, so there it's the mic or tapping.
 

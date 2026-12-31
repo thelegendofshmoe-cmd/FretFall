@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ear test · FretFall</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1b1211">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" type="image/png" href="../icons/favicon.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FretFall">
+<link rel="stylesheet" href="../shared/theme.css">
+<link rel="stylesheet" href="../shared/side.css">
+<link rel="stylesheet" href="ear.css">
+</head>
+<body>
+<header>
+  <a class="home" href="../index.html" aria-label="Back to all instruments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9"/></svg></a>
+  <h1>Ear test</h1>
+  <button id="usb" class="chip" type="button">USB</button>
+  <button id="mic" class="chip" type="button" aria-pressed="false">Mic</button>
+</header>
+<main>
+  <div id="setup">
+    <p>FretFall plays something. Find it on your instrument.</p>
+    <div class="pick" role="group" aria-label="What to match"><button data-k="mode" data-v="key" type="button">One key</button><button data-k="mode" data-v="chord" type="button">Chord</button></div>
+    <div class="pick" role="group" aria-label="Level"><button data-k="level" data-v="0" type="button">Easy</button><button data-k="level" data-v="1" type="button">Medium</button><button data-k="level" data-v="2" type="button">Hard</button></div>
+    <div class="pick" role="group" aria-label="Instrument"><button data-k="on" data-v="piano" type="button">Piano</button><button data-k="on" data-v="mbira" type="button">Mbira</button></div>
+    <p id="about"></p>
+    <button id="start" class="hot" type="button">Start</button>
+  </div>
+  <div id="run" hidden>
+    <div id="dots" role="img"></div>
+    <div id="big" role="status"></div>
+    <div id="small"></div>
+    <div class="row"><button id="again" class="hot" type="button">Hear it again</button><button id="homeNote" type="button"></button><button id="skip" type="button">Show me</button><button id="stop" type="button">Stop</button></div>
+  </div>
+</main>
+<div id="keys" aria-label="Keys"></div>
+<script src="../shared/app.js"></script>
+<script src="../shared/mic.js"></script>
+<script src="../shared/sound.js"></script>
+<script src="../piano/core.js"></script>
+<script src="../mbira/core.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
